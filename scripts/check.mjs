@@ -54,6 +54,7 @@ import {
 import * as hs from '../src/data/handstandProgram.js'
 import * as ls from '../src/data/lsitProgram.js'
 import * as run from '../src/data/runProgram.js'
+import * as coach from '../src/lib/coach.js'
 
 let fails = 0
 
@@ -1803,6 +1804,170 @@ section('La sauvegarde emporte l’heure, le lieu et les conditions')
   eq('acceptée', relu.ok, true)
   eq('l’activité revient entière', relu.state.activities[0], etat.activities[0])
   eq('le réglage aussi', relu.state.settings.autoWeather, false)
+}
+
+// ---------- Programme du coach (Phase 5) ----------
+
+section('Coach : un état d’avant reçoit la bibliothèque et le programme, sans rien perdre')
+{
+  const avant = hydrate({ version: 7, goals: ['pushups'], programs: { pushups: { levelIndex: 1, dayIndex: 4 } } })
+  eq('version à jour', avant.version, STATE_VERSION)
+  eq('bibliothèque du coach', avant.exercises.length, coach.defaultExercises().length)
+  eq('les 3 blocs', avant.programs.coach.plan.blocks.map((b) => b.id), ['warmup', 'main', 'cooldown'])
+  eq('séance : pompe + row, thrusters, swing, fentes marchées',
+    avant.programs.coach.plan.blocks[1].items.map((it) => it.exerciseId),
+    ['pompe-row', 'thrusters', 'kettlebell-swing', 'fentes-marchees'])
+  eq('pause 2 min 30 entre les exos', avant.programs.coach.plan.blocks[1].restBetweenSec, 150)
+  eq('les pompes ne bougent pas', avant.programs.pushups.dayIndex, 4)
+  eq('les objectifs non plus', avant.goals, ['pushups'])
+  eq('une bibliothèque vidée exprès reste vide', hydrate({ version: 8, exercises: [] }).exercises, [])
+  eq('un programme abîmé repart de celui du coach',
+    hydrate({ version: 8, programs: { coach: { plan: 'oups' } } }).programs.coach.plan.blocks[1].items.length, 4)
+  const borne = hydrate({ version: 8, programs: { coach: { plan: { blocks: [{ id: 'main', restBetweenSec: 150, items: [
+    { key: 'k1', exerciseId: 'thrusters', sets: 99, target: -3, kg: 'x', restSec: 30 },
+  ] }] } } } }).programs.coach.plan
+  eq('séries bornées', borne.blocks[1].items[0].sets, 20)
+  eq('cible bornée', borne.blocks[1].items[0].target, 1)
+  eq('poids illisible = à choisir', borne.blocks[1].items[0].kg, null)
+  eq('blocs manquants recréés vides', [borne.blocks[0].items.length, borne.blocks[2].items.length], [0, 0])
+}
+
+section('Coach : bibliothèque d’exercices')
+{
+  const lib = coach.defaultExercises()
+  const ajout = coach.saveExercise(lib, { name: '  Gainage   planche ', mode: 'time' })
+  eq('ajouté', ajout.error, null)
+  eq('id tiré du nom', ajout.id, 'gainage-planche')
+  eq('nom nettoyé', coach.getExercise(ajout.list, ajout.id).name, 'Gainage planche')
+  eq('doublon refusé, accents et majuscules compris',
+    coach.saveExercise(lib, { name: 'etirement PSOAS' }).error, '« Étirement psoas » existe déjà.')
+  eq('nom vide refusé', coach.saveExercise(lib, { name: '  ' }).error, 'Donne-lui un nom.')
+  eq('liste inchangée si refusé', coach.saveExercise(lib, { name: '' }).list, lib)
+  const renomme = coach.saveExercise(lib, { name: 'Swing', mode: 'reps', weighted: true }, 'kettlebell-swing')
+  eq('renommer garde l’id', coach.getExercise(renomme.list, 'kettlebell-swing').name, 'Swing')
+  eq('se renommer en soi-même n’est pas un doublon',
+    coach.saveExercise(lib, { name: 'Thrusters', weighted: true }, 'thrusters').error, null)
+  const deux = coach.saveExercise(coach.saveExercise(lib, { name: 'Corde' }).list, { name: 'Corde!' })
+  eq('id unique même si le slug existe', deux.id, 'corde-2')
+  const plan = coach.defaultPlan()
+  eq('exo du programme : pas supprimé', coach.removeExercise(lib, plan, 'thrusters').length, lib.length)
+  eq('exo hors programme : supprimé', coach.removeExercise(lib, plan, 'burpees').length, lib.length - 1)
+}
+
+section('Coach : modifier le programme')
+{
+  const lib = coach.defaultExercises()
+  let plan = coach.defaultPlan()
+  const n = plan.blocks[1].items.length
+  plan = coach.addItem(plan, 'main', coach.getExercise(lib, 'burpees'))
+  const ajoute = plan.blocks[1].items[n]
+  eq('ajouté en fin de séance, 3 séries par défaut', [ajoute.exerciseId, ajoute.sets, ajoute.restSec], ['burpees', 3, 30])
+  eq('clé neuve', new Set(plan.blocks.flatMap((b) => b.items.map((it) => it.key))).size,
+    plan.blocks.reduce((a, b) => a + b.items.length, 0))
+  plan = coach.moveItem(plan, 'main', ajoute.key, -1)
+  eq('remonté d’un cran', plan.blocks[1].items[n - 1].exerciseId, 'burpees')
+  eq('ne sort pas de la liste', coach.moveItem(plan, 'main', plan.blocks[1].items[0].key, -1), plan)
+  plan = coach.updateItem(plan, 'main', ajoute.key, { sets: 4, target: 15 })
+  eq('modifié', [plan.blocks[1].items[n - 1].sets, plan.blocks[1].items[n - 1].target], [4, 15])
+  plan = coach.removeItem(plan, 'main', ajoute.key)
+  eq('retiré', plan.blocks[1].items.length, n)
+  eq('pause du bloc', coach.setBlockRest(plan, 'main', 120).blocks[1].restBetweenSec, 120)
+  const echauf = coach.addItem(coach.defaultPlan(), 'warmup', coach.getExercise(lib, 'burpees')).blocks[0].items.at(-1)
+  eq('à l’échauffement : un seul passage, sans pause', [echauf.sets, echauf.restSec], [1, 0])
+}
+
+section('Coach : la séance à plat, pauses comprises')
+{
+  const lib = coach.defaultExercises()
+  const steps = coach.buildSteps(coach.defaultPlan(), lib)
+  const work = steps.filter((s) => s.kind === 'work')
+  eq('18 d’échauffement + 12 séries + 7 de fin', work.length, 18 + 12 + 7)
+  const main = steps.filter((s) => s.blockId === 'main')
+  eq('pompe + row : série, 30 s, série, 30 s, série, puis 2 min 30',
+    main.slice(0, 6).map((s) => (s.kind === 'rest' ? s.sec : s.name)),
+    ['Pompe + row', 30, 'Pompe + row', 30, 'Pompe + row', 150])
+  eq('la pause annonce la suite', main[5].nextName, 'Thrusters')
+  eq('pas de pause après le dernier exo de la séance', main.at(-1).kind, 'work')
+  eq('aucune pause à l’échauffement', steps.filter((s) => s.blockId === 'warmup' && s.kind === 'rest').length, 0)
+  eq('thrusters à 5 kg prévus', work.find((s) => s.exerciseId === 'thrusters').kg, 5)
+  eq('la marche : 20 min', work.at(-1).target, 1200)
+  const sansExo = coach.buildSteps(coach.defaultPlan(), lib.filter((e) => e.id !== 'thrusters'))
+  eq('exo disparu de la bibliothèque : sauté', sansExo.filter((s) => s.exerciseId === 'thrusters').length, 0)
+}
+
+section('Coach : ce qu’on garde d’une série, et le résumé')
+{
+  const steps = coach.buildSteps(coach.defaultPlan(), coach.defaultExercises()).filter((s) => s.kind === 'work')
+  const pr = steps.find((s) => s.exerciseId === 'pompe-row')
+  const th = steps.find((s) => s.exerciseId === 'thrusters')
+  const cardio = steps.find((s) => s.exerciseId === 'cardio')
+  const flex = steps.find((s) => s.exerciseId === 'flexions')
+  eq('par défaut : toutes les reps', coach.makeSet(th, { kg: 6 }).reps, 15)
+  eq('reps corrigées', coach.makeSet(th, { reps: 12, kg: 6 }).reps, 12)
+  eq('par côté noté', coach.makeSet(pr, { kg: 8 }).perSide, true)
+  eq('durée : la cible', coach.makeSet(cardio).sec, 300)
+  eq('sans poids : pas de champ kg', 'kg' in coach.makeSet(flex, { kg: 9 }), false)
+  const session = { sets: [
+    coach.makeSet(flex),
+    coach.makeSet(pr, { kg: 8 }), coach.makeSet({ ...pr, set: 1 }, { kg: 8, reps: 9 }),
+    coach.makeSet(th, { kg: 5 }), coach.makeSet({ ...th, set: 1 }, { kg: 6 }),
+  ] }
+  eq('résumé : le cœur de séance seulement, par côté compté double',
+    coach.sessionSummary(session), { exercises: 2, sets: 4, reps: 20 + 18 + 15 + 15, maxKg: 8 })
+  eq('par exo', coach.exerciseLines(session).map((l) => [l.name, l.reps, l.kgs]),
+    [['Pompe + row', [10, 9], [8, 8]], ['Thrusters', [15, 15], [5, 6]]])
+}
+
+section('Coach : retrouver ses poids')
+{
+  const s1 = { date: '2026-11-20T10:00:00.000Z', sets: [
+    { blockId: 'main', exerciseId: 'kettlebell-swing', reps: 15, kg: 8 },
+    { blockId: 'main', exerciseId: 'kettlebell-swing', reps: 15, kg: 12 },
+    { blockId: 'main', exerciseId: 'kettlebell-swing', reps: 12, kg: 12 },
+  ] }
+  const s2 = { date: '2026-11-22T10:00:00.000Z', sets: [{ blockId: 'main', exerciseId: 'thrusters', reps: 15, kg: 5 }] }
+  const last = coach.lastWeights([s1, s2], 'kettlebell-swing')
+  eq('départ, fin, moyenne au demi-kilo', [last.start, last.end, last.avg], [8, 12, 10.5])
+  eq('la séance la plus récente gagne',
+    coach.lastWeights([s1, { sets: [{ exerciseId: 'kettlebell-swing', kg: 16 }] }], 'kettlebell-swing').start, 16)
+  eq('jamais fait : rien', coach.lastWeights([s1], 'pompe-row'), null)
+  eq('proposé : série d’avant d’abord', coach.suggestKg({ previousKg: 10, last, planKg: 5 }), 10)
+  eq('puis départ de la dernière fois', coach.suggestKg({ last, planKg: 5 }), 8)
+  eq('puis le programme', coach.suggestKg({ planKg: 5 }), 5)
+  eq('sinon « ? »', coach.suggestKg({}), null)
+}
+
+section('Coach : calendrier, depuis quand, récap')
+{
+  const etat = hydrate({ version: 8, goals: ['coach'], programs: { coach: { sessions: [
+    { date: local(2026, 11, 20, 18), sets: [
+      { blockId: 'warmup', exerciseId: 'flexions', reps: 10 },
+      { blockId: 'main', exerciseId: 'thrusters', name: 'Thrusters', reps: 15, kg: 5 },
+      { blockId: 'main', exerciseId: 'pompe-row', name: 'Pompe + row', reps: 10, perSide: true, kg: 8 },
+    ] },
+    { date: local(2026, 11, 21, 18), abandoned: true, sets: [{ blockId: 'warmup', exerciseId: 'flexions', reps: 10 }] },
+  ] } } })
+  const jour = journalByDay(etat).get('2026-11-20')
+  eq('dans le calendrier', jour.map((e) => [e.goalId, e.title, e.detail]),
+    [['coach', 'Perte de poids', '2 exos · 35 reps · jusqu’à 8 kg']])
+  eq('séance arrêtée en route marquée', journalByDay(etat).get('2026-11-21')[0].status, ABANDONED)
+  eq('depuis quand', lastDays(etat).get('coach'), '2026-11-21')
+  const p = programTotals(etat, '2026-11-01', '2026-11-30').find((x) => x.goalId === 'coach')
+  eq('récap : 2 séances dont 1 arrêtée, 35 reps', [p.total, p.abandoned, p.reps], [2, 1, 35])
+}
+
+section('Coach : la sauvegarde emporte bibliothèque, programme et séances')
+{
+  const lib = coach.saveExercise(coach.defaultExercises(), { name: 'Corde', mode: 'time' }).list
+  const etat = hydrate({ version: 8, exercises: lib, programs: { coach: {
+    plan: coach.setBlockRest(coach.defaultPlan(), 'main', 120),
+    sessions: [{ date: local(2026, 11, 20, 18), sets: [{ blockId: 'main', exerciseId: 'thrusters', reps: 15, kg: 6 }] }],
+  } } })
+  const relu = readBackup(JSON.stringify(backupEnvelope(etat, new Date(NOW))))
+  eq('acceptée', relu.ok, true)
+  eq('l’exo ajouté revient', relu.state.exercises.some((e) => e.name === 'Corde'), true)
+  eq('le programme modifié aussi', relu.state.programs.coach.plan.blocks[1].restBetweenSec, 120)
+  eq('et les poids', relu.state.programs.coach.sessions[0].sets[0].kg, 6)
 }
 
 console.log(fails === 0

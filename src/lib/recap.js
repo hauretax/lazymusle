@@ -15,7 +15,8 @@ import { dayKey, parseDayKey, daysBetween, isValidDayKey } from './dates.js'
 import { normalizeType, typeKey } from './activities.js'
 import { measures as MEASURES } from '../data/measures.js'
 import { sessionStatus, DONE, ABANDONED, TRIED } from './progress.js'
-import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL } from '../data/goals.js'
+import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, COACH_GOAL } from '../data/goals.js'
+import { sessionSummary } from './coach.js'
 
 // Seules ces mesures s'additionnent. Un poids ne se cumule pas : 4 séances à
 // 20 kg ne font pas 80 kg, ça ne veut rien dire.
@@ -166,6 +167,14 @@ export function programTotals(state, from, to) {
   const jumped = countSessions(p.jump?.sessions, r)
   if (jumped.total > 0) {
     out.push({ goalId: JUMP_GOAL, ...jumped, reps: sumSeconds(p.jump.sessions, r, 'reps') })
+  }
+
+  const coached = countSessions(p.coach?.sessions, r)
+  if (coached.total > 0) {
+    const reps = (p.coach.sessions ?? [])
+      .filter((s) => inRange(s?.date, r))
+      .reduce((a, s) => a + sessionSummary(s).reps, 0)
+    out.push({ goalId: COACH_GOAL, ...coached, reps })
   }
 
   return out

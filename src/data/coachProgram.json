@@ -1,0 +1,85 @@
+{
+  "_doc": "Programme de perte de poids écrit par le coach de Hugo (son petit frère), TICKETS.md Phase 5. Aucune source à transcrire : c'est le coach qui décide, et il change d'avis. Ces données ne servent qu'au DÉPART — la bibliothèque et le programme vivent ensuite dans l'état et se modifient dans l'app.",
+  "_modes": "mode 'reps' : target = répétitions ; mode 'time' : target = secondes. perSide : target par côté (par jambe, par bras). weighted : on note le poids (kg) à chaque série.",
+  "exercises": [
+    { "id": "fentes-dynamiques", "name": "Fentes dynamiques", "mode": "reps", "perSide": true, "weighted": false, "how": "En ouvrant la hanche, dans les deux sens." },
+    { "id": "balancement-jambe-avant-arriere", "name": "Balancement de jambe avant-arrière", "mode": "reps", "perSide": true, "weighted": false, "how": "" },
+    { "id": "balancement-jambe-cote", "name": "Balancement de jambe sur le côté", "mode": "reps", "perSide": true, "weighted": false, "how": "" },
+    { "id": "rotation-hanche", "name": "Rotation de hanche", "mode": "reps", "perSide": true, "weighted": false, "how": "Vers l’extérieur, puis vers l’intérieur." },
+    { "id": "rotation-hanches-assis", "name": "Rotation de hanches assis", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "rotation-buste", "name": "Rotation du buste", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "balancement-bras", "name": "Balancement des bras", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "rotation-bras-epaules", "name": "Rotation bras-épaules", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "rotation-chevilles", "name": "Rotation des chevilles", "mode": "reps", "perSide": true, "weighted": false, "how": "" },
+    { "id": "rotation-genoux", "name": "Rotation des genoux", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "flexions", "name": "Flexions", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "etirement-chaine-posterieure", "name": "Étirement chaîne postérieure", "mode": "time", "perSide": false, "weighted": false, "how": "" },
+    { "id": "etirement-psoas", "name": "Étirement psoas", "mode": "time", "perSide": true, "weighted": false, "how": "" },
+    { "id": "torsion-buste", "name": "Torsion du buste", "mode": "time", "perSide": false, "weighted": false, "how": "" },
+    { "id": "etirement-adducteurs", "name": "Étirement adducteurs", "mode": "time", "perSide": false, "weighted": false, "how": "" },
+    { "id": "etirement-fessiers", "name": "Étirement fessiers", "mode": "time", "perSide": true, "weighted": false, "how": "" },
+    { "id": "etirement-quadriceps", "name": "Étirement quadriceps", "mode": "time", "perSide": true, "weighted": false, "how": "" },
+    { "id": "cardio", "name": "Cardio", "mode": "time", "perSide": false, "weighted": false, "how": "Vélo, rameur, corde… ce que tu as sous la main." },
+    { "id": "pompe-row", "name": "Pompe + row", "mode": "reps", "perSide": true, "weighted": true, "how": "Une pompe, un row à droite ; une pompe, un row à gauche. Le poids : celui d’un haltère." },
+    { "id": "thrusters", "name": "Thrusters", "mode": "reps", "perSide": false, "weighted": true, "how": "Avec deux haltères. Le poids : celui d’un haltère." },
+    { "id": "kettlebell-swing", "name": "Kettlebell swing", "mode": "reps", "perSide": false, "weighted": true, "how": "" },
+    { "id": "fentes-marchees", "name": "Fentes marchées", "mode": "reps", "perSide": true, "weighted": false, "how": "" },
+    { "id": "burpees", "name": "Burpees", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
+    { "id": "rameur", "name": "Rameur", "mode": "time", "perSide": false, "weighted": false, "how": "À fond." },
+    { "id": "marche", "name": "Marche", "mode": "time", "perSide": false, "weighted": false, "how": "Lance le chrono, ou dis simplement que c’est fait." }
+  ],
+  "plan": {
+    "blocks": [
+      {
+        "id": "warmup",
+        "title": "Échauffement",
+        "restBetweenSec": 0,
+        "items": [
+          { "exerciseId": "fentes-dynamiques", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "balancement-jambe-avant-arriere", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "balancement-jambe-cote", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-hanche", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-hanches-assis", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "balancement-bras", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-bras-epaules", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-chevilles", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "rotation-genoux", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "flexions", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-chaine-posterieure", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-psoas", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "torsion-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-adducteurs", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-fessiers", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-quadriceps", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "cardio", "sets": 1, "target": 300, "kg": null, "restSec": 0 }
+        ]
+      },
+      {
+        "id": "main",
+        "title": "Séance",
+        "restBetweenSec": 150,
+        "items": [
+          { "exerciseId": "pompe-row", "sets": 3, "target": 10, "kg": null, "restSec": 30 },
+          { "exerciseId": "thrusters", "sets": 3, "target": 15, "kg": 5, "restSec": 30 },
+          { "exerciseId": "kettlebell-swing", "sets": 3, "target": 15, "kg": null, "restSec": 30 },
+          { "exerciseId": "fentes-marchees", "sets": 3, "target": 10, "kg": null, "restSec": 30 }
+        ]
+      },
+      {
+        "id": "cooldown",
+        "title": "Étirements et marche",
+        "restBetweenSec": 0,
+        "items": [
+          { "exerciseId": "etirement-chaine-posterieure", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-psoas", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "torsion-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-adducteurs", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-fessiers", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "etirement-quadriceps", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
+          { "exerciseId": "marche", "sets": 1, "target": 1200, "kg": null, "restSec": 0 }
+        ]
+      }
+    ]
+  }
+}

@@ -788,3 +788,92 @@ onboarding press + détente → situer le press → séance complète (prep, 4 s
 comptent » → grille des 36 séances. Course : GPS simulé, avertissement saut/course le même jour.
 **Le passage final se fait sur la version en ligne** (Hugo, seul utilisateur de l'app).
 
+---
+
+## Phase 5 — le programme du coach (perte de poids)
+
+Demandé le 21/11/2026 : ajouter le programme de perte de poids que suit Hugo, écrit et ajusté par
+son petit frère qui le coache. Contrairement aux autres modules, **aucune source à transcrire** :
+le programme vient du coach et **change** (exos remplacés, volumes revus), donc tout doit se
+modifier dans l'app, sans toucher au code.
+
+Séance en 3 temps : **échauffement → séance → étirements, puis 20 min de marche**.
+
+Séance (validée avec Hugo le 21/11) :
+
+| # | Exercice | Séries | Charge |
+|---|---|---|---|
+| 1 | Pompe + row (remplace les burpees 3 × 15) | 3 × 10 par côté | haltères, poids choisi sur le moment |
+| 2 | Thrusters | 3 × 15 | deux haltères de 5 kg |
+| 3 | Kettlebell swing (remplace le rameur 3 × 30 s à fond) | 3 × 15 | poids choisi sur le moment |
+| 4 | Fentes marchées | 3 × 20 | 10 de chaque côté |
+
+Pompe + row : une pompe puis un row à droite, une pompe puis un row à gauche ; 10 de chaque côté
+par série. Pauses : **30 s entre les séries, 2 min 30 entre les exercices**.
+
+Échauffement, dans l'ordre (les exos d'un seul côté se font **par jambe**) :
+1. Mobilité, 10 reps chacun : fentes dynamiques en ouvrant la hanche dans les deux sens ·
+   balancement de jambe avant-arrière · balancement de jambe sur le côté · rotation de hanche vers
+   l'extérieur puis vers l'intérieur · rotation de hanches assis · rotation du buste · balancement
+   des bras · rotation bras-épaules · rotation des chevilles · rotation des genoux · flexions
+2. Étirements courts, 10 s chacun : chaîne postérieure · psoas · torsion du buste · adducteurs ·
+   fessiers · quadriceps
+3. 5 min de cardio, sur ce qu'on a sous la main (vélo la 1re fois)
+
+Fin de séance : **les mêmes étirements courts que l'échauffement** (bloc 2, sans le cardio), puis
+20 min de marche — chrono qu'on peut lancer, ou simplement « c'est bon, j'ai marché ».
+
+### T20 — Bibliothèque d'exercices · fait
+
+- [x] Liste d'exercices gardée dans l'app et **modifiable** : ajouter, renommer, supprimer
+- [x] Par exercice : en répétitions ou en durée, « de chaque côté » ou non, avec charge (kg) ou non,
+      une consigne libre
+- [x] Pré-remplie avec les exos du coach : burpees, pompe + row, thrusters, kettlebell swing,
+      fentes marchées, rameur, marche
+- [x] Comprise dans la sauvegarde (T13) et relue par la migration
+
+### T21 — Programme « Perte de poids » · fait
+
+- [x] Nouvel objectif dans `goals.json`, séance en 3 temps (échauffement → séance → étirements + marche)
+- [x] La séance = des exos de la bibliothèque, chacun avec séries × reps (ou durée), pause entre
+      séries, pause avant l'exo suivant
+- [x] **Modifiable dans l'app** quand le coach change le programme : ajouter, retirer, réordonner un
+      exo, changer séries, reps, pauses. Les séances déjà faites restent telles qu'elles ont été faites
+
+### T22 — Séance guidée avec les charges · fait
+
+- [x] Une série à la fois : **poids (kg)** à renseigner, **reps faites = reps prévues par défaut**,
+      modifiables avant d'appuyer sur « Suivant »
+- [x] « Suivant » lance la pause (30 s entre séries, 2 min 30 entre exos), puis la série suivante
+- [x] Abandon comme T8 : ce qui a été fait compte
+- [x] Chaque série est gardée (exo, poids, reps prévues, reps faites) : calendrier, « Où j'en suis »,
+      « Depuis quand »
+
+### T23 — Retrouver ses poids · fait
+
+- [x] Pour chaque exo, ce qui s'est passé **la dernière fois** : poids de départ, poids de fin,
+      poids moyen, affichés au moment de choisir le poids
+- [x] Poids proposé : la 1re série reprend le poids de départ de la dernière fois, les suivantes
+      celui de la série d'avant — toujours modifiable
+
+**Comment c'est fait** : données de départ dans `src/data/coachProgram.json` (25 exos, la séance
+du coach) ; toute la logique dans `src/lib/coach.js` (bibliothèque, programme, séance à plat,
+mémoire des poids), sans React. État v8 : `state.exercises` (la bibliothèque, hors `programs`) et
+`programs.coach` (`plan` + `sessions`). Écrans `CoachSession` (une étape par série, pauses entre),
+`CoachPlan` (modifier la séance), `ExerciseLibrary` (bibliothèque). Une séance garde une copie de
+ce qui a été fait (nom, cible, reps, poids) : renommer un exo ou changer le programme ne réécrit
+pas l'historique. Un exo encore dans le programme ne se supprime pas.
+
+**Choix de l'app** : poids « ? » tant que rien n'est choisi ; le premier + propose 4 kg. Chrono
+des exos en durée facultatif (« ▶ Lancer le chrono » ou « C'est fait ✓ ») ; par côté, il repart
+seul pour le 2e côté. Quitter en route enregistre ce qui a été fait (comme T8). Le résumé et le
+calendrier ne comptent que le cœur de séance, les reps par côté comptées deux fois.
+
+**Vérifié** le 21/11 : 62 assertions dans `npm run check` (migration v7 → v8, bibliothèque,
+édition du programme, séance à plat, mémoire des poids, calendrier, récap, sauvegarde). Parcours
+en Chrome headless, 390 px, zéro erreur console : séance complète (18 + 12 + 7 étapes, pauses
+30 s / 2 min 30, 9 reps au lieu de 10 corrigées, 8 kg choisis) → 209 reps au résumé → 2e séance :
+8 kg reproposés, « Dernière fois : 8 kg » → arrêt en route enregistré → édition du programme →
+nouvel exo « Gainage » → suppression refusée pour un exo du programme → calendrier.
+**Le passage final se fait sur la version en ligne** (Hugo).
+

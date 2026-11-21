@@ -113,6 +113,24 @@
         ],
         "source": "Air Alert II, TMT Sports"
       }
+    },
+    {
+      "id": "coach",
+      "short": "Coach",
+      "emoji": "🏋️",
+      "label": "Perte de poids",
+      "tagline": "Le programme de ton coach : échauffement, séance, étirements.",
+      "status": "available",
+      "training": {
+        "block": "strength",
+        "muscles": [
+          "pectoraux",
+          "dos",
+          "jambes",
+          "gainage"
+        ],
+        "source": "Programme écrit par le coach"
+      }
     }
   ],
   "stretching": {

@@ -1,18 +1,19 @@
 import { Fragment, useEffect, useState } from 'react'
-import { useApp, getAppStep, getPushupStep, getHandstandStep, getLsitStep, getRunStep, getPressStep, getJumpStep, pushupsOf, handstandOf, lsitOf, runOf, pressOf, jumpOf } from '../store'
+import { useApp, getAppStep, getPushupStep, getHandstandStep, getLsitStep, getRunStep, getPressStep, getJumpStep, pushupsOf, handstandOf, lsitOf, runOf, pressOf, jumpOf, coachOf } from '../store'
 import { GOAL, TOTAL_DAYS, getDay, sessionMinTotal, computeRest, parseSet } from '../data/pushupProgram'
 import * as hs from '../data/handstandProgram'
 import * as lsit from '../data/lsitProgram'
 import * as run from '../data/runProgram'
 import * as press from '../data/pressProgram'
 import * as jump from '../data/jumpProgram'
-import { goals as ALL_GOALS, PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, getGoal, hasProgram } from '../data/goals'
+import { goals as ALL_GOALS, PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, COACH_GOAL, getGoal, hasProgram } from '../data/goals'
 import { orderForDay, dayWarnings } from '../lib/schedule'
 import { countPushupDone } from '../lib/progress'
 import { sinceSummary, formatSince, sameDayLegs } from '../lib/since'
 import { ACTIVITY_EMOJI } from '../lib/activities'
 import { canNotify, requestNotif, notify, exportSchedule } from '../lib/reminders'
 import InstallButton from '../components/InstallButton'
+import { getExercise, itemLabel, formatSec, sessionSummary, MAIN_BLOCK } from '../lib/coach'
 
 function startOfDay(d) {
   const x = new Date(d)
@@ -50,6 +51,7 @@ export default function Home({
   onOpenActivities, onAddActivity, onOpenRecap, onOpenBackup, onOpenSettings,
   onStartPress, onReassessPress, onAdvancePress,
   onStartJump, onOpenJumpPlan, onLighterJumpWeek, onSetJumpReduced,
+  onStartCoach, onOpenCoachPlan, onOpenExercises,
 }) {
   const { state } = useApp()
   const appStep = getAppStep(state)
@@ -67,6 +69,7 @@ export default function Home({
   const jumpProg = jumpOf(state)
   const onPress = state.goals.includes(PRESS_GOAL)
   const onJump = state.goals.includes(JUMP_GOAL)
+  const onCoach = state.goals.includes(COACH_GOAL)
   const bestMax = pushups.maxHistory.reduce((m, x) => Math.max(m, x.reps), 0)
   const nActivities = (state.activities ?? []).length
   const onPushups = state.goals.includes(PUSHUPS_GOAL)
@@ -609,6 +612,44 @@ export default function Home({
     </>
   )
 
+  // Programme du coach (Phase 5) : la même séance à chaque fois, modifiable.
+  const coachBlocks = onCoach && (() => {
+    const c = coachOf(state)
+    const lib = state.exercises ?? []
+    const main = c.plan.blocks.find((b) => b.id === MAIN_BLOCK)
+    const others = c.plan.blocks.filter((b) => b.id !== MAIN_BLOCK && b.items.length > 0)
+    const last = c.sessions[c.sessions.length - 1]
+    const lastSum = last && sessionSummary(last)
+    return (
+      <div className="card card--next">
+        <span className="badge">Programme du coach</span>
+        <h2>Perte de poids</h2>
+        <p className="card__sub">{c.plan.blocks.filter((b) => b.items.length > 0).map((b) => b.title).join(' · ')}</p>
+        {main.items.length > 0 && (
+          <div className="card__chips">
+            {main.items.map((it) => {
+              const label = itemLabel(it, getExercise(lib, it.exerciseId))
+              return label && <span key={it.key} className="chip">{label}</span>
+            })}
+          </div>
+        )}
+        <div className="card__meta">
+          {main.items.length > 0 && main.restBetweenSec > 0 && <span>pause {formatSec(main.restBetweenSec)} entre les exos</span>}
+          {others.length > 0 && <span>{others.reduce((a, b) => a + b.items.length, 0)} exos d’échauffement et d’étirement</span>}
+        </div>
+        {last && (
+          <p className="card__rest-note card__rest-note--soft">
+            Dernière séance {fmtDay(last.date)}{last.abandoned ? ' (arrêtée en route)' : ''}
+            {lastSum.reps > 0 && <> · {lastSum.reps} reps</>}
+          </p>
+        )}
+        <button className="btn btn--primary btn--big" onClick={onStartCoach}>Commencer la séance</button>
+        <button className="link" onClick={onOpenCoachPlan}>✏️ Modifier le programme</button>
+        <button className="link" onClick={onOpenExercises}>📚 Mes exercices</button>
+      </div>
+    )
+  })()
+
   // L'ordre des blocs vient du moteur, pas d'un choix codé ici (voir TICKETS.md T2).
   const blocks = {
     [HANDSTAND_GOAL]: handstandBlocks,
@@ -617,6 +658,7 @@ export default function Home({
     [RUN_GOAL]: runBlocks,
     [PRESS_GOAL]: pressBlocks,
     [JUMP_GOAL]: jumpBlocks,
+    [COACH_GOAL]: coachBlocks,
   }
 
   return (

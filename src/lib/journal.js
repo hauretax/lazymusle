@@ -11,7 +11,8 @@ import * as hs from '../data/handstandProgram.js'
 import * as run from '../data/runProgram.js'
 import * as press from '../data/pressProgram.js'
 import * as jump from '../data/jumpProgram.js'
-import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL } from '../data/goals.js'
+import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, COACH_GOAL } from '../data/goals.js'
+import { sessionSummary, formatKg } from './coach.js'
 import { sessionStatus, DONE } from './progress.js'
 import { activitySummary, ACTIVITY_ID, ACTIVITY_EMOJI } from './activities.js'
 import { formatWeather } from './weather.js'
@@ -112,6 +113,18 @@ function jumpEntries(j = {}) {
   return out.filter(Boolean)
 }
 
+// Programme du coach (Phase 5) : on résume le cœur de la séance, pas l'échauffement.
+function coachEntries(c = {}) {
+  return (c.sessions ?? []).map((s) => {
+    const sum = sessionSummary(s)
+    const bits = []
+    if (sum.exercises > 0) bits.push(`${sum.exercises} exo${sum.exercises > 1 ? 's' : ''}`)
+    if (sum.reps > 0) bits.push(`${sum.reps} reps`)
+    if (sum.maxKg != null) bits.push(`jusqu’à ${formatKg(sum.maxKg)}`)
+    return entry(COACH_GOAL, s?.date, 'Perte de poids', bits.join(' · ') || null, sessionStatus(s))
+  }).filter(Boolean)
+}
+
 // Les activités notées à la main (TICKETS.md T10). Elles ne sortent d'aucun
 // programme : elles portent leur propre identité dans le calendrier, d'où
 // l'emoji sur l'entrée — `getGoal('activity')` ne renverrait rien.
@@ -140,6 +153,7 @@ export function journalEntries(state) {
     ...runEntries(p.running),
     ...pressEntries(p.press),
     ...jumpEntries(p.jump),
+    ...coachEntries(p.coach),
     ...activityEntries(state?.activities),
   ]
 }

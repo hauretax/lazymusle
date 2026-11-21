@@ -2,8 +2,9 @@
 // c'est de la donnée utilisateur réelle (une progression), donc c'est testable
 // et testé (`npm run check`).
 import { PUSHUPS_GOAL } from '../data/goals.js'
+import { defaultExercises, defaultPlan, cleanPlan } from './coach.js'
 
-export const STATE_VERSION = 7
+export const STATE_VERSION = 8
 
 // Réglages par défaut (TICKETS.md T14). `autoWeather` commande le SEUL endroit
 // d'où l'app sort sur le réseau — il faut pouvoir le fermer.
@@ -75,6 +76,16 @@ export function freshJump() {
   }
 }
 
+// Programme du coach (TICKETS.md Phase 5) : pas de curseur ni de niveau. Le
+// programme lui-même est dans l'état, parce que le coach le change.
+export function freshCoach() {
+  return {
+    ...freshProgram(),
+    plan: defaultPlan(),
+    // sessions : [{ date, abandoned?, sets: [{ blockId, exerciseId, name, set, target, reps|sec, kg?, perSide? }] }]
+  }
+}
+
 export function freshState() {
   return {
     version: STATE_VERSION,
@@ -88,6 +99,9 @@ export function freshState() {
     // mettre ici ferait sauter le quota du localStorage (TICKETS.md T12).
     photos: [],
     settings: { ...DEFAULT_SETTINGS },
+    // Bibliothèque d'exercices (T20), partagée : hors `programs`, un exo peut
+    // servir ailleurs plus tard.
+    exercises: defaultExercises(),
     programs: {
       pushups: freshPushups(),
       handstand: freshHandstand(),
@@ -95,6 +109,7 @@ export function freshState() {
       running: freshRun(),
       press: freshPress(),
       jump: freshJump(),
+      coach: freshCoach(),
     },
   }
 }
@@ -145,6 +160,9 @@ export function withDefaults(s) {
       ...DEFAULT_SETTINGS,
       ...(s?.settings && typeof s.settings === 'object' && !Array.isArray(s.settings) ? s.settings : {}),
     },
+    // v7 -> v8 : la bibliothèque d'exercices. Additif : un état d'avant part
+    // de celle du coach. Une liste vidée exprès reste vide.
+    exercises: Array.isArray(s?.exercises) ? s.exercises : defaultExercises(),
     programs: {
       ...base.programs,
       ...s.programs,
@@ -155,6 +173,13 @@ export function withDefaults(s) {
       // Press et saut : additifs, un état d'avant n'en a simplement pas.
       press: { ...freshPress(), ...s.programs?.press },
       jump: { ...freshJump(), ...s.programs?.jump },
+      // Coach : additif aussi. Le programme est relu (bornes, blocs connus).
+      coach: {
+        ...freshCoach(),
+        ...s.programs?.coach,
+        plan: cleanPlan(s.programs?.coach?.plan),
+        sessions: Array.isArray(s.programs?.coach?.sessions) ? s.programs.coach.sessions : [],
+      },
     },
   }
 }

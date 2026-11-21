@@ -831,3 +831,55 @@ body {
   .jfig__a, .jfig__b { animation: none; }
   .jfig__a { opacity: 0.3; }
 }
+
+/* ---------- Programme du coach (Phase 5) ---------- */
+.coach__blocks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.coach__blocks .chip { font-size: 12px; padding: 4px 10px; }
+.coach__bar { height: 4px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+.coach__bar > div { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+.coach__kg { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.coach__kgval { display: flex; align-items: baseline; justify-content: center; }
+.coach__kginput {
+  width: 96px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px dashed var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 44px;
+  font-weight: 800;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.coach__kginput::-webkit-outer-spin-button,
+.coach__kginput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.coach__kginput:focus { outline: none; border-bottom-color: var(--accent); }
+.coach__kginput::placeholder { color: var(--muted); }
+.coach__last { color: var(--muted); font-size: 14px; text-align: center; }
+.coach__last b { color: var(--text); }
+.coach__lines { list-style: none; display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+.coach__lines li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.coach__lines span { color: var(--accent2); font-weight: 700; text-align: right; }
+
+.coachplan__block { display: flex; flex-direction: column; gap: 10px; }
+.coachplan__item { display: flex; flex-direction: column; gap: 0; }
+.coachplan__item--open .actrow { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.coachplan__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+.coachplan__num { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.coachplan__val { font-size: 22px; font-weight: 800; min-width: 110px; text-align: center; }
+.coachplan__hint { color: var(--muted); font-size: 13px; text-align: center; }
+.coachplan__actions { display: flex; gap: 10px; }
+.coachplan__actions .btn { flex: 1; }
+.coachplan__add { display: flex; flex-direction: column; gap: 10px; }
+/* La 2e règle `.chip` (activités) passe après `.chip--active` : on la rattrape ici. */
+.coach__blocks .chip--active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent2); }

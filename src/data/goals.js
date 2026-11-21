@@ -14,6 +14,7 @@ export const LSIT_GOAL = 'core'
 export const RUN_GOAL = 'running'
 export const PRESS_GOAL = 'press'
 export const JUMP_GOAL = 'jump'
+export const COACH_GOAL = 'coach'
 
 export function getGoal(id) {
   return goals.find((g) => g.id === id) || null

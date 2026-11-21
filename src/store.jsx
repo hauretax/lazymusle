@@ -5,11 +5,12 @@ import * as lsit from './data/lsitProgram'
 import * as run from './data/runProgram'
 import * as press from './data/pressProgram'
 import * as jump from './data/jumpProgram'
-import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, hasProgram } from './data/goals'
+import { PUSHUPS_GOAL, HANDSTAND_GOAL, LSIT_GOAL, RUN_GOAL, PRESS_GOAL, JUMP_GOAL, COACH_GOAL, hasProgram } from './data/goals'
 import { freshState, hydrate } from './lib/migrate'
 import * as activities from './lib/activities'
 import * as photos from './lib/photos'
 import * as photoStore from './lib/photoStore'
+import * as coach from './lib/coach'
 
 const KEY = 'reps.pushups.v2'
 
@@ -102,6 +103,17 @@ export function getJumpStep(state) {
   if (jump.testDue(j)) return { type: 'test', atIndex: j.finished ? jump.TOTAL_WORKOUTS : j.index }
   if (j.finished) return { type: 'done' }
   return { type: 'session', index: j.index }
+}
+
+export function coachOf(state) {
+  return state.programs.coach
+}
+
+// Le programme du coach : pas de calendrier ni de niveau, la même séance
+// (modifiable) à chaque fois.
+export function getCoachStep(state) {
+  if (!state.goals?.includes(COACH_GOAL)) return { type: 'off' }
+  return { type: 'session' }
 }
 
 // Où en sont les POMPES, et rien d'autre — comme `getRunStep` et les deux
@@ -448,6 +460,38 @@ export function AppProvider({ children }) {
     })
   }, [updateProgram])
 
+  // Programme du coach (TICKETS.md Phase 5). Une séance abandonnée garde ce
+  // qui a été fait, comme T8 ; il n'y a pas de curseur à retenir.
+  const completeCoachSession = useCallback((result) => {
+    updateProgram(COACH_GOAL, (c) => {
+      const now = new Date().toISOString()
+      return { ...c, sessions: [...c.sessions, { ...result, date: now }], lastSessionDate: now }
+    })
+  }, [updateProgram])
+
+  const abandonCoachSession = useCallback((result) => {
+    updateProgram(COACH_GOAL, (c) => {
+      const now = new Date().toISOString()
+      return { ...c, sessions: [...c.sessions, { ...result, abandoned: true, date: now }], lastSessionDate: now }
+    })
+  }, [updateProgram])
+
+  const updateCoachPlan = useCallback((fn) => {
+    updateProgram(COACH_GOAL, (c) => ({ ...c, plan: fn(c.plan) }))
+  }, [updateProgram])
+
+  // Bibliothèque (T20). Renvoie `{ id, error }` : le formulaire affiche l'erreur
+  // ou repart sur la liste. Lu dans `stateRef` pour pouvoir ressortir l'id.
+  const saveExercise = useCallback((draft, id = null) => {
+    const res = coach.saveExercise(stateRef.current.exercises ?? [], draft, id)
+    if (!res.error) setState((s) => ({ ...s, exercises: res.list }))
+    return { id: res.id, error: res.error }
+  }, [])
+
+  const removeExercise = useCallback((id) => {
+    setState((s) => ({ ...s, exercises: coach.removeExercise(s.exercises ?? [], s.programs.coach?.plan, id) }))
+  }, [])
+
   // Activités libres (TICKETS.md T10). Elles ne passent pas par `updateProgram` :
   // ce n'est pas un programme. Toute la logique est dans `lib/activities` — ici
   // on ne fait que poser le résultat dans l'état.
@@ -553,6 +597,7 @@ export function AppProvider({ children }) {
       goToPushupDay, goToRunWorkout, resetAll, replaceAll,
       addActivity, updateActivity, removeActivity,
       addPhoto, removePhoto, setSetting,
+      completeCoachSession, abandonCoachSession, updateCoachPlan, saveExercise, removeExercise,
     }),
     [state, recordInitialTest, setGoals, completeSession, abandonSession,
       recordHandstandTest, recordHandstandAxes, completeHandstandSession,
@@ -562,7 +607,8 @@ export function AppProvider({ children }) {
       completeRunSession, repeatRunWeek,
       goToPushupDay, goToRunWorkout, resetAll, replaceAll,
       addActivity, updateActivity, removeActivity,
-      addPhoto, removePhoto, setSetting],
+      addPhoto, removePhoto, setSetting,
+      completeCoachSession, abandonCoachSession, updateCoachPlan, saveExercise, removeExercise],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

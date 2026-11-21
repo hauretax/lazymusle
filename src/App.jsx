@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useApp, getAppStep, getPushupStep, getHandstandStep, getLsitStep, getRunStep, getPressStep, getJumpStep, handstandOf, lsitOf, pushupsOf, pressOf, jumpOf } from './store'
+import { useApp, getAppStep, getPushupStep, getHandstandStep, getLsitStep, getRunStep, getPressStep, getJumpStep, getCoachStep, handstandOf, lsitOf, pushupsOf, pressOf, jumpOf, coachOf } from './store'
 import { lastBagKg } from './lib/progress'
 import { getDay } from './data/pushupProgram'
 import { getSession, AXES as HS_AXES } from './data/handstandProgram'
@@ -30,6 +30,9 @@ import PressSession from './screens/PressSession'
 import JumpTest from './screens/JumpTest'
 import JumpSession from './screens/JumpSession'
 import JumpPlan from './screens/JumpPlan'
+import CoachSession from './screens/CoachSession'
+import CoachPlan from './screens/CoachPlan'
+import ExerciseLibrary from './screens/ExerciseLibrary'
 
 export default function App() {
   const {
@@ -40,10 +43,13 @@ export default function App() {
     goToPushupDay, goToRunWorkout,
     recordPressAxes, completePressSession, advancePressAxis,
     recordJumpTest, completeJumpSession, abandonJumpSession, lighterJumpWeek, setJumpReduced, goToJumpWorkout,
+    completeCoachSession, abandonCoachSession,
   } = useApp()
   const [view, setView] = useState('home')
   // Quelle activité on est en train de corriger (null = on en note une nouvelle).
   const [editingActivity, setEditingActivity] = useState(null)
+  // D'où l'on vient quand on ouvre la bibliothèque : l'accueil ou l'éditeur du programme.
+  const [exercisesFrom, setExercisesFrom] = useState('home')
   const appStep = getAppStep(state)
   const step = getPushupStep(state)
   const hsStep = getHandstandStep(state)
@@ -51,6 +57,7 @@ export default function App() {
   const runStep = getRunStep(state)
   const pressStep = getPressStep(state)
   const jumpStep = getJumpStep(state)
+  const coachStep = getCoachStep(state)
 
   const start = () => {
     if (step.type === 'test-initial') setView('test')
@@ -324,6 +331,42 @@ export default function App() {
     )
   }
 
+  if (view === 'exercises') {
+    return <ExerciseLibrary onBack={() => setView(exercisesFrom)} />
+  }
+
+  if (view === 'coach-plan') {
+    return (
+      <CoachPlan
+        onBack={() => setView('home')}
+        onOpenExercises={() => {
+          setExercisesFrom('coach-plan')
+          setView('exercises')
+        }}
+      />
+    )
+  }
+
+  if (view === 'coach-session' && coachStep.type === 'session') {
+    const c = coachOf(state)
+    return (
+      <CoachSession
+        plan={c.plan}
+        library={state.exercises ?? []}
+        sessions={c.sessions}
+        onQuit={() => setView('home')}
+        onFinish={(result) => {
+          completeCoachSession(result)
+          setView('home')
+        }}
+        onAbandon={(result) => {
+          abandonCoachSession(result)
+          setView('home')
+        }}
+      />
+    )
+  }
+
   if (view === 'hs-session' && hsStep.type === 'session') {
     return (
       <HandstandSession
@@ -399,6 +442,12 @@ export default function App() {
       onOpenJumpPlan={() => setView('jump-plan')}
       onLighterJumpWeek={lighterJumpWeek}
       onSetJumpReduced={setJumpReduced}
+      onStartCoach={() => setView('coach-session')}
+      onOpenCoachPlan={() => setView('coach-plan')}
+      onOpenExercises={() => {
+        setExercisesFrom('home')
+        setView('exercises')
+      }}
     />
   )
 }

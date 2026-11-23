@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import StretchFigure from '../components/StretchFigure'
 import data from '../data/stretches.json'
-import { primeAudio, endOfRestSignal, tick } from '../lib/feedback'
+import { primeAudio, endOfRestSignal, endOfWorkSignal, tick, shouldTick } from '../lib/feedback'
 
 const R = 130
 const CIRC = 2 * Math.PI * R
@@ -59,14 +59,15 @@ export default function Stretch({ onDone }) {
     const id = setInterval(() => {
       const remaining = Math.max(0, Math.round((target - Date.now()) / 1000))
       setLeft(remaining)
-      if (remaining <= 3 && remaining > 0 && lastTick.current !== remaining) {
+      if (shouldTick(remaining) && lastTick.current !== remaining) {
         lastTick.current = remaining
         tick()
       }
       if (remaining <= 0 && !doneRef.current) {
         doneRef.current = true
         clearInterval(id)
-        endOfRestSignal()
+        if (phase === 'prep') endOfRestSignal()
+        else endOfWorkSignal()
         if (phase === 'prep') setPhase('hold')
         else goNext()
       }

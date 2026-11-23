@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { endOfRestSignal, tick } from '../lib/feedback'
+import { endOfWorkSignal, tick, shouldTick } from '../lib/feedback'
+import BeepToggle from './BeepToggle'
 
 const R = 130
 const CIRC = 2 * Math.PI * R
@@ -16,14 +17,14 @@ export default function HoldTimer({ seconds, label, hint, onDone }) {
     const id = setInterval(() => {
       const remaining = Math.max(0, Math.round((target - Date.now()) / 1000))
       setLeft(remaining)
-      if (remaining <= 3 && remaining > 0 && lastTickRef.current !== remaining) {
+      if (shouldTick(remaining) && lastTickRef.current !== remaining) {
         lastTickRef.current = remaining
         tick()
       }
       if (remaining <= 0 && !doneRef.current) {
         doneRef.current = true
         clearInterval(id)
-        endOfRestSignal()
+        endOfWorkSignal()
         onDone(seconds)
       }
     }, 200)
@@ -62,6 +63,7 @@ export default function HoldTimer({ seconds, label, hint, onDone }) {
       <div className="rest__actions">
         <button className="btn btn--ghost" onClick={fellEarly}>Je suis redescendu</button>
       </div>
+      <BeepToggle />
     </div>
   )
 }

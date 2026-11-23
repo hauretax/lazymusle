@@ -11,6 +11,7 @@ import * as activities from './lib/activities'
 import * as photos from './lib/photos'
 import * as photoStore from './lib/photoStore'
 import * as coach from './lib/coach'
+import { setSoundPrefs } from './lib/feedback'
 
 const KEY = 'reps.pushups.v2'
 
@@ -169,6 +170,12 @@ export function AppProvider({ children }) {
   useEffect(() => {
     stateRef.current = state
   }, [state])
+
+  // Les bips lisent leurs réglages hors de React (lib/feedback.js).
+  const { beeps, beepLeadSec } = state.settings ?? {}
+  useEffect(() => {
+    setSoundPrefs({ on: beeps, leadSec: beepLeadSec })
+  }, [beeps, beepLeadSec])
 
   // Au démarrage : les images dont plus aucune fiche ne parle. Ça arrive si une
   // suppression a été coupée entre les deux stockages, ou après un réimport (T13).

@@ -4,12 +4,16 @@
 import { PUSHUPS_GOAL } from '../data/goals.js'
 import { defaultExercises, defaultPlan, cleanPlan } from './coach.js'
 
-export const STATE_VERSION = 8
+export const STATE_VERSION = 9
 
 // Réglages par défaut (TICKETS.md T14). `autoWeather` commande le SEUL endroit
 // d'où l'app sort sur le réseau — il faut pouvoir le fermer.
 export const DEFAULT_SETTINGS = {
   autoWeather: true,
+  // Bips des chronos. Coupables à la main : une page web ne sait pas si un
+  // casque est branché. `beepLeadSec` = tics pendant les N dernières secondes.
+  beeps: true,
+  beepLeadSec: 5,
 }
 
 // État commun à tout programme. Chaque exo garde le sien sous `programs`,
@@ -136,6 +140,12 @@ export function migrate(saved) {
     s.programs = { pushups }
   }
   for (const k of [...V3_PUSHUP_FIELDS, 'goal', 'restSec']) delete s[k]
+
+  // v8 -> v9 : les fentes marchées se font aussi avec des poids. Seul l'exo du
+  // coach change ; un exo créé à la main garde ce qu'on lui a dit.
+  if ((s.version ?? 0) < 9 && Array.isArray(s.exercises)) {
+    s.exercises = s.exercises.map((e) => (e?.id === 'fentes-marchees' ? { ...e, weighted: true } : e))
+  }
 
   return s
 }

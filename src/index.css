@@ -883,3 +883,33 @@ body {
 .coachplan__add { display: flex; flex-direction: column; gap: 10px; }
 /* La 2e règle `.chip` (activités) passe après `.chip--active` : on la rattrape ici. */
 .coach__blocks .chip--active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent2); }
+
+/* Bips : couper d'un geste depuis le chrono. */
+.beeptoggle {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.beeptoggle[aria-pressed='true'] { color: var(--text); }
+.setting__choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Série oubliée (coach) : par-dessus la séance, la pause continue dessous. */
+.extraset {
+  position: fixed; inset: 0; z-index: 40;
+  background: var(--bg);
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  overflow-y: auto;
+}
+.extraset .rest { margin: auto 0; }
+.coach__forgot { align-self: center; font-size: 14px; }
+.coach__linemain { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.coach__lines .coach__addset { color: var(--muted); font-weight: 500; font-size: 13px; text-align: left; padding: 0; }
+.coach__lines .coach__linemain { color: var(--text); font-weight: 400; text-align: left; }
+.coach__lines .coach__linemain { flex: none; }
+.coach__lines .coach__addset { white-space: nowrap; }

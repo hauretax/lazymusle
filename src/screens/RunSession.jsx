@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { primeAudio, tick, endOfRestSignal, vibrate } from '../lib/feedback'
+import { primeAudio, tick, endOfRestSignal, vibrate, shouldTick } from '../lib/feedback'
 import { addPosition, formatKm } from '../lib/gps'
 
 const R = 130
@@ -77,7 +77,7 @@ export default function RunSession({ workout, onFinish, onQuit }) {
     const id = setInterval(() => {
       const remaining = Math.max(0, Math.round((endRef.current - Date.now()) / 1000))
       setLeft(remaining)
-      if (remaining <= 3 && remaining > 0 && lastTickRef.current !== remaining) {
+      if (shouldTick(remaining) && lastTickRef.current !== remaining) {
         lastTickRef.current = remaining
         tick()
       }

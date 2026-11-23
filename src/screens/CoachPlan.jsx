@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp, coachOf } from '../store'
 import {
-  getExercise, addItem, updateItem, removeItem, moveItem, setBlockRest,
+  getExercise, addItem, updateItem, removeItem, moveItem, setBlockRest, setBlockRestAfter,
   formatSec, formatKg, MAIN_BLOCK,
 } from '../lib/coach'
 
@@ -59,12 +59,14 @@ function ItemEditor({ item, ex, isFirst, isLast, onChange, onMove, onRemove }) {
         <div className="coachplan__num">
           <span className="field__label">Poids prévu</span>
           <div className="stepper stepper--sm">
-            <button className="stepper__btn" onClick={() => onChange({ kg: item.kg == null || item.kg <= 1 ? null : item.kg - 1 })} aria-label="Poids : moins">−</button>
+            <button className="stepper__btn" onClick={() => onChange({ kg: item.kg == null || item.kg <= 0 ? null : Math.max(0, item.kg - 1) })} aria-label="Poids : moins">−</button>
             <div className="coachplan__val">{item.kg == null ? '?' : formatKg(item.kg)}</div>
             <button className="stepper__btn" onClick={() => onChange({ kg: item.kg == null ? 4 : item.kg + 1 })} aria-label="Poids : plus">+</button>
           </div>
           <span className="coachplan__hint">
-            {item.kg == null ? 'Choisi sur le moment, pendant la séance.' : 'Proposé tant que tu n’as rien fait avec.'}
+            {item.kg == null
+              ? 'Choisi sur le moment, pendant la séance.'
+              : `${item.kg === 0 ? 'Poids du corps. ' : ''}Proposé tant que tu n’as rien fait avec.`}
           </span>
         </div>
       )}
@@ -109,7 +111,7 @@ export default function CoachPlan({ onBack, onOpenExercises }) {
         Change la séance quand ton coach la change. Les séances déjà faites restent comme elles ont été faites.
       </p>
 
-      {plan.blocks.map((b) => (
+      {plan.blocks.map((b, n) => (
         <section key={b.id} className="coachplan__block">
           <h3 className="progress__h">{b.title}</h3>
 
@@ -179,6 +181,18 @@ export default function CoachPlan({ onBack, onOpenExercises }) {
             </div>
           ) : (
             <button className="link" onClick={() => { setAdding(b.id); setPick(''); setOpen(null) }}>➕ Ajouter un exercice</button>
+          )}
+
+          {n < plan.blocks.length - 1 && (
+            <NumStepper
+              label={`Pause avant « ${plan.blocks[n + 1].title} »`}
+              value={b.restAfterSec ?? 0}
+              step={15}
+              min={0}
+              max={900}
+              format={(v) => (v > 0 ? formatSec(v) : 'aucune')}
+              onChange={(sec) => updateCoachPlan((p) => setBlockRestAfter(p, b.id, sec))}
+            />
           )}
         </section>
       ))}

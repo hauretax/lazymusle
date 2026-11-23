@@ -55,6 +55,7 @@ import * as hs from '../src/data/handstandProgram.js'
 import * as ls from '../src/data/lsitProgram.js'
 import * as run from '../src/data/runProgram.js'
 import * as coach from '../src/lib/coach.js'
+import { shouldTick, setSoundPrefs } from '../src/lib/feedback.js'
 
 let fails = 0
 
@@ -1888,7 +1889,13 @@ section('Coach : la séance à plat, pauses comprises')
     ['Pompe + row', 30, 'Pompe + row', 30, 'Pompe + row', 150])
   eq('la pause annonce la suite', main[5].nextName, 'Thrusters')
   eq('pas de pause après le dernier exo de la séance', main.at(-1).kind, 'work')
-  eq('aucune pause à l’échauffement', steps.filter((s) => s.blockId === 'warmup' && s.kind === 'rest').length, 0)
+  const pausesEchauf = steps.filter((s) => s.blockId === 'warmup' && s.kind === 'rest')
+  eq('échauffement : une seule pause, 2 min à la fin', pausesEchauf.map((s) => s.sec), [120])
+  const iPause = steps.indexOf(pausesEchauf[0])
+  eq('juste avant la 1re série de la séance', [steps[iPause - 1].exerciseId, steps[iPause + 1].name], ['cardio', 'Pompe + row'])
+  eq('et elle annonce la suite', pausesEchauf[0].nextName, 'Pompe + row')
+  const finSeance = steps.findLastIndex((s) => s.blockId === 'main')
+  eq('rien entre la séance et les étirements', [steps[finSeance].kind, steps[finSeance + 1].blockId, steps[finSeance + 1].kind], ['work', 'cooldown', 'work'])
   eq('thrusters à 5 kg prévus', work.find((s) => s.exerciseId === 'thrusters').kg, 5)
   eq('la marche : 20 min', work.at(-1).target, 1200)
   const sansExo = coach.buildSteps(coach.defaultPlan(), lib.filter((e) => e.id !== 'thrusters'))
@@ -1968,6 +1975,86 @@ section('Coach : la sauvegarde emporte bibliothèque, programme et séances')
   eq('l’exo ajouté revient', relu.state.exercises.some((e) => e.name === 'Corde'), true)
   eq('le programme modifié aussi', relu.state.programs.coach.plan.blocks[1].restBetweenSec, 120)
   eq('et les poids', relu.state.programs.coach.sessions[0].sets[0].kg, 6)
+}
+
+section('Coach : pause entre deux blocs')
+{
+  const lib = coach.defaultExercises()
+  // Un programme sauvegardé avant (sans restAfterSec) reçoit les 2 min du coach.
+  const ancien = coach.defaultPlan()
+  for (const b of ancien.blocks) delete b.restAfterSec
+  eq('programme d’avant : 2 min après l’échauffement', coach.cleanPlan(ancien).blocks.map((b) => b.restAfterSec), [120, 0, 0])
+  const sans = coach.setBlockRestAfter(coach.defaultPlan(), 'warmup', 0)
+  eq('mise à 0 : plus de pause', coach.buildSteps(sans, lib).filter((s) => s.blockId === 'warmup' && s.kind === 'rest').length, 0)
+  eq('gardée à 0 à la relecture', coach.cleanPlan(sans).blocks[0].restAfterSec, 0)
+  const vide = coach.defaultPlan()
+  vide.blocks[1].items = []
+  const steps = coach.buildSteps(vide, lib)
+  const p = steps.find((s) => s.blockId === 'warmup' && s.kind === 'rest')
+  eq('séance vide : la pause annonce le bloc d’après', p?.nextName, coach.getExercise(lib, 'etirement-chaine-posterieure').name)
+  const dernier = coach.setBlockRestAfter(coach.defaultPlan(), 'cooldown', 60)
+  eq('pas de pause après le dernier bloc', coach.buildSteps(dernier, lib).at(-1).kind, 'work')
+}
+
+section('Coach : série oubliée')
+{
+  const steps = coach.buildSteps(coach.defaultPlan(), coach.defaultExercises()).filter((s) => s.kind === 'work')
+  const swing = steps.filter((s) => s.exerciseId === 'kettlebell-swing')
+  const marche = steps.find((s) => s.exerciseId === 'marche')
+  const sets = [
+    coach.makeSet(swing[0], { reps: 15, kg: 12 }),
+    coach.makeSet(swing[1], { reps: 13, kg: 12 }),
+    coach.makeSet(marche, { sec: 900 }),
+  ]
+  const plus = coach.extraSet(sets, 'main', 'kettlebell-swing')
+  eq('reprend la dernière série', [plus.reps, plus.kg, plus.set, plus.extra], [13, 12, 2, true])
+  eq('corrigée avant de valider', coach.extraSet(sets, 'main', 'kettlebell-swing', { reps: 15, kg: 14 }).reps, 15)
+  eq('poids corrigé', coach.extraSet(sets, 'main', 'kettlebell-swing', { kg: 14 }).kg, 14)
+  eq('poids effacé', 'kg' in coach.extraSet(sets, 'main', 'kettlebell-swing', { kg: null }), false)
+  eq('en durée : la durée', coach.extraSet(sets, 'cooldown', 'marche', { sec: 300 }).sec, 300)
+  eq('exo pas commencé : rien', coach.extraSet(sets, 'main', 'thrusters'), null)
+  const apres = [...sets, plus]
+  eq('compte dans le résumé', coach.sessionSummary({ sets: apres }).sets, 3)
+  eq('et dans les lignes', coach.exerciseLines({ sets: apres })[0].reps, [15, 13, 13])
+  const groupes = coach.setGroups(apres)
+  eq('groupées par exo, dans l’ordre', groupes.map((g) => [g.exerciseId, g.sets.length]), [['kettlebell-swing', 3], ['marche', 1]])
+}
+
+section('Coach : fentes marchées avec poids, 0 kg compris')
+{
+  eq('dans la bibliothèque de départ', coach.getExercise(coach.defaultExercises(), 'fentes-marchees').weighted, true)
+  const v8 = hydrate({
+    version: 8,
+    goals: ['coach'],
+    exercises: [
+      { id: 'fentes-marchees', name: 'Fentes marchées', mode: 'reps', perSide: true, weighted: false, how: '' },
+      { id: 'gainage', name: 'Gainage', mode: 'time', perSide: false, weighted: false, how: '' },
+    ],
+  })
+  eq('état v8 : passées avec poids', coach.getExercise(v8.exercises, 'fentes-marchees').weighted, true)
+  eq('un exo à moi n’est pas touché', coach.getExercise(v8.exercises, 'gainage').weighted, false)
+  const v9 = hydrate({ ...v8, exercises: v8.exercises.map((e) => (e.id === 'fentes-marchees' ? { ...e, weighted: false } : e)) })
+  eq('retiré exprès après : respecté', coach.getExercise(v9.exercises, 'fentes-marchees').weighted, false)
+  const step = coach.buildSteps(coach.defaultPlan(), coach.defaultExercises()).find((s) => s.exerciseId === 'fentes-marchees')
+  const set = coach.makeSet(step, { reps: 10, kg: 0 })
+  eq('0 kg gardé', set.kg, 0)
+  eq('0 kg affiché', coach.formatKg(0), '0 kg')
+  eq('0 kg retenu pour la fois d’après', coach.lastWeights([{ date: 'x', sets: [set] }], 'fentes-marchees').start, 0)
+  eq('et reproposé', coach.suggestKg({ last: { start: 0 } }), 0)
+  eq('0 kg au programme', coach.cleanPlan(coach.updateItem(coach.defaultPlan(), 'main', 'k22', { kg: 0 })).blocks[1].items[3].kg, 0)
+}
+
+section('Bips : tics avant la fin')
+{
+  setSoundPrefs({ on: true, leadSec: 5 })
+  eq('5 s : de 5 à 1', [6, 5, 4, 3, 2, 1, 0].map(shouldTick), [false, true, true, true, true, true, false])
+  setSoundPrefs({ on: true, leadSec: 0 })
+  eq('0 : aucun tic', [3, 1].map(shouldTick), [false, false])
+  setSoundPrefs({ on: true, leadSec: 42 })
+  eq('valeur inconnue : 5 s', shouldTick(5) && !shouldTick(6), true)
+  eq('réglages par défaut : bips + 5 s', [DEFAULT_SETTINGS.beeps, DEFAULT_SETTINGS.beepLeadSec], [true, 5])
+  const v8 = hydrate({ version: 8, settings: { autoWeather: false } })
+  eq('état d’avant : bips ajoutés, météo gardée', [v8.settings.autoWeather, v8.settings.beeps, v8.settings.beepLeadSec], [false, true, 5])
 }
 
 console.log(fails === 0

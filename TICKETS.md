@@ -877,3 +877,47 @@ en Chrome headless, 390 px, zéro erreur console : séance complète (18 + 12 + 
 nouvel exo « Gainage » → suppression refusée pour un exo du programme → calendrier.
 **Le passage final se fait sur la version en ligne** (Hugo).
 
+
+## Phase 5 bis — retours après les premières séances (22/11)
+
+### T24 — Ajouter une série oubliée · fait
+
+- [x] Pendant la séance, « ＋ Ajouter une série oubliée » (dès la 1re série faite) : on choisit
+      l'exo parmi ceux déjà commencés, même validés, la séance en premier
+- [x] Sur le résumé de fin, « ＋ Ajouter une série » sur chaque exo
+- [x] La série ajoutée reprend les reps (ou la durée) et le poids de la dernière série de l'exo,
+      modifiables avant « Ajouter la série ✓ »
+
+### T25 — Bips : deux sons, prévenir avant la fin · fait
+
+- [x] Fin de pause : deux notes qui montent (le son d'avant). Fin d'un exercice chronométré
+      (étirement, cardio, marche, tenues) : trois notes qui descendent + vibration longue
+- [x] Un tic par seconde pendant les N dernières secondes, N réglable (non, 3, 5, 10 s ; 5 par
+      défaut)
+- [x] Bips coupables dans Réglages et d'un geste sous chaque chrono (« 🔔 Bips activés »)
+- [ ] Bips **seulement dans le casque** : impossible pour une page web, aucune API ne dit si un
+      casque est branché (ni iPhone, ni Android). Remplacé par le bouton à la main
+
+### T26 — Poids sur les fentes marchées · fait
+
+- [x] Les fentes marchées passent « avec poids » (état v9 : seul l'exo du coach est modifié)
+- [x] 0 kg possible : le premier − depuis « ? » donne 0 kg, affiché « Poids du corps », retenu et
+      reproposé comme les autres poids ; 0 kg aussi possible comme poids prévu au programme
+
+### T27 — Pause après l'échauffement · fait
+
+- [x] 2 min de pause automatique entre l'échauffement et la 1re série, avec le son de fin de pause
+- [x] Réglable dans « Modifier le programme » : « Pause avant « Séance » » (et avant les
+      étirements, 0 par défaut). Un programme déjà modifié reçoit les 2 min sans rien perdre
+
+**Comment c'est fait** : `restAfterSec` par bloc (`cleanPlan`, `setBlockRestAfter`,
+`buildSteps`) ; `setGroups` et `extraSet` dans `src/lib/coach.js`, la feuille « Série oubliée »
+est par-dessus la séance pour ne pas remettre la pause à zéro. Sons dans `src/lib/feedback.js`
+(`endOfWorkSignal`, `shouldTick`, réglages `beeps` / `beepLeadSec` recopiés par le store),
+bouton `BeepToggle` sous `RestTimer`, `CountdownTimer` et `HoldTimer`.
+
+**Vérifié** le 23/11 : `npm run check` (pause entre blocs, série oubliée, fentes v8 → v9 et 0 kg,
+tics) ; parcours Chrome headless 390 px, zéro erreur console : pause de 2:00 « Ensuite : Pompe +
+row » après le cardio → bips coupés puis remis → série oubliée ajoutée pendant une pause (la pause
+continue) → fentes à 0 kg « Poids du corps » → série ajoutée depuis le résumé → séance enregistrée
+avec les séries ajoutées → réglage 3 s retenu.

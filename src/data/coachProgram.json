@@ -23,7 +23,7 @@
     { "id": "pompe-row", "name": "Pompe + row", "mode": "reps", "perSide": true, "weighted": true, "how": "Une pompe, un row à droite ; une pompe, un row à gauche. Le poids : celui d’un haltère." },
     { "id": "thrusters", "name": "Thrusters", "mode": "reps", "perSide": false, "weighted": true, "how": "Avec deux haltères. Le poids : celui d’un haltère." },
     { "id": "kettlebell-swing", "name": "Kettlebell swing", "mode": "reps", "perSide": false, "weighted": true, "how": "" },
-    { "id": "fentes-marchees", "name": "Fentes marchées", "mode": "reps", "perSide": true, "weighted": false, "how": "" },
+    { "id": "fentes-marchees", "name": "Fentes marchées", "mode": "reps", "perSide": true, "weighted": true, "how": "0 kg si tu les fais au poids du corps." },
     { "id": "burpees", "name": "Burpees", "mode": "reps", "perSide": false, "weighted": false, "how": "" },
     { "id": "rameur", "name": "Rameur", "mode": "time", "perSide": false, "weighted": false, "how": "À fond." },
     { "id": "marche", "name": "Marche", "mode": "time", "perSide": false, "weighted": false, "how": "Lance le chrono, ou dis simplement que c’est fait." }
@@ -34,6 +34,7 @@
         "id": "warmup",
         "title": "Échauffement",
         "restBetweenSec": 0,
+        "restAfterSec": 120,
         "items": [
           { "exerciseId": "fentes-dynamiques", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "balancement-jambe-avant-arriere", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
@@ -59,6 +60,7 @@
         "id": "main",
         "title": "Séance",
         "restBetweenSec": 150,
+        "restAfterSec": 0,
         "items": [
           { "exerciseId": "pompe-row", "sets": 3, "target": 10, "kg": null, "restSec": 30 },
           { "exerciseId": "thrusters", "sets": 3, "target": 15, "kg": 5, "restSec": 30 },
@@ -70,6 +72,7 @@
         "id": "cooldown",
         "title": "Étirements et marche",
         "restBetweenSec": 0,
+        "restAfterSec": 0,
         "items": [
           { "exerciseId": "etirement-chaine-posterieure", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-psoas", "sets": 1, "target": 10, "kg": null, "restSec": 0 },

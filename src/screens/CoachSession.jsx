@@ -4,13 +4,14 @@ import CountdownTimer from '../components/CountdownTimer'
 import { primeAudio, vibrate } from '../lib/feedback'
 import {
   buildSteps, makeSet, lastWeights, suggestKg, sessionSummary, exerciseLines,
-  formatKg, formatSec, formatTarget, COACH_EMOJI,
+  setGroups, extraSet, formatKg, formatSec, formatTarget, COACH_EMOJI, MAIN_BLOCK,
 } from '../lib/coach'
 
 // Le poids d'une série (T22-T23). « ? » tant que rien n'est choisi : le
-// premier + part d'un poids de départ raisonnable, puis de kilo en kilo.
+// premier + part d'un poids de départ raisonnable, le premier − de 0 kg (poids
+// du corps), puis de kilo en kilo.
 function KgPicker({ kg, onChange }) {
-  const step = (d) => onChange(kg == null ? (d > 0 ? 4 : null) : Math.max(0, Math.round((kg + d) * 2) / 2) || null)
+  const step = (d) => onChange(kg == null ? (d > 0 ? 4 : 0) : Math.max(0, Math.round((kg + d) * 2) / 2))
   return (
     <div className="coach__kg">
       <p className="quit__label">Poids</p>
@@ -35,6 +36,91 @@ function KgPicker({ kg, onChange }) {
         </label>
         <button className="stepper__btn" onClick={() => step(1)} aria-label="Un kilo de plus">+</button>
       </div>
+      {kg === 0 && <p className="coach__last">Poids du corps</p>}
+    </div>
+  )
+}
+
+const groupLine = (g) => {
+  const vals = g.sets.map((s) => (s.sec != null ? formatSec(s.sec) : s.reps))
+  const kgs = g.sets.map((s) => s.kg).filter((k) => k != null)
+  const kg = kgs.length ? ` · ${formatKg(kgs[kgs.length - 1])}` : ''
+  return `${vals.join(' · ')}${g.perSide ? ' par côté' : ''}${kg}`
+}
+
+// Série oubliée : par-dessus la séance, pour ne pas couper une pause en cours.
+// D'abord l'exo (ceux déjà commencés, la séance d'abord), puis la série, qui
+// reprend la dernière faite et se corrige avant de valider.
+function ExtraSetSheet({ sets, weightedOf, only, onAdd, onClose }) {
+  const groups = setGroups(sets)
+    .filter((g) => !only || (g.blockId === only.blockId && g.exerciseId === only.exerciseId))
+    .sort((a, b) => (b.blockId === MAIN_BLOCK) - (a.blockId === MAIN_BLOCK))
+  const [pick, setPick] = useState(only && groups[0] ? groups[0] : null)
+  const last = pick?.sets[pick.sets.length - 1]
+  const [reps, setReps] = useState(last?.reps ?? null)
+  const [sec, setSec] = useState(last?.sec ?? null)
+  const [kg, setKg] = useState(last?.kg ?? null)
+
+  const choose = (g) => {
+    const l = g.sets[g.sets.length - 1]
+    setPick(g)
+    setReps(l.reps ?? null)
+    setSec(l.sec ?? null)
+    setKg(l.kg ?? null)
+  }
+
+  return (
+    <div className="extraset" role="dialog" aria-label="Ajouter une série">
+      <header className="topbar">
+        <button className="iconbtn" onClick={pick && !only ? () => setPick(null) : onClose} aria-label="Retour">←</button>
+        <span className="topbar__title">Série oubliée</span>
+        <span />
+      </header>
+
+      {!pick ? (
+        <>
+          <p className="progress__sub">Sur quel exercice ? La série s’ajoute à celles déjà faites.</p>
+          <ul className="list">
+            {groups.map((g) => (
+              <li key={g.blockId + g.exerciseId}>
+                <button type="button" className="actrow" onClick={() => choose(g)}>
+                  <span className="actrow__main">
+                    <b>{g.name}</b>
+                    <span className="actrow__meas">{groupLine(g)}</span>
+                  </span>
+                  <span className="actrow__go" aria-hidden="true">＋</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="rest">
+          <p className="rest__label">{pick.name} · série {pick.sets.length + 1}</p>
+          {sec != null ? (
+            <div className="stepper">
+              <button className="stepper__btn" onClick={() => setSec((v) => Math.max(5, v - 5))} aria-label="5 secondes de moins">−</button>
+              <div className="stepper__value">{formatSec(sec)}</div>
+              <button className="stepper__btn" onClick={() => setSec((v) => v + 5)} aria-label="5 secondes de plus">+</button>
+            </div>
+          ) : (
+            <>
+              <div className="stepper">
+                <button className="stepper__btn" onClick={() => setReps((r) => Math.max(0, r - 1))} aria-label="Une rep de moins">−</button>
+                <div className="stepper__value">{reps}</div>
+                <button className="stepper__btn" onClick={() => setReps((r) => r + 1)} aria-label="Une rep de plus">+</button>
+              </div>
+              <p className="jump__unit">{pick.perSide ? 'par côté' : 'reps'}</p>
+            </>
+          )}
+          {weightedOf(pick.exerciseId) && <KgPicker kg={kg} onChange={setKg} />}
+          <button
+            className="btn btn--primary btn--big"
+            onClick={() => onAdd(pick, { reps, sec, kg: weightedOf(pick.exerciseId) ? kg : undefined })}
+          >Ajouter la série ✓</button>
+          <button className="link" onClick={onClose}>Annuler</button>
+        </div>
+      )}
     </div>
   )
 }
@@ -119,6 +205,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
   const [i, setI] = useState(0)
   const [phase, setPhase] = useState('step') // 'step' | 'quit' | 'done'
   const [sets, setSets] = useState([])
+  const [extra, setExtra] = useState(null) // null | 'pick' | { blockId, exerciseId } : la série oubliée
 
   useEffect(() => { primeAudio() }, [])
 
@@ -135,6 +222,24 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
   }
 
   const result = { planned: workTotal, sets }
+
+  const weightedOf = (exerciseId) => steps.some((s) => s.exerciseId === exerciseId && s.weighted)
+  const sheet = extra && (
+    <ExtraSetSheet
+      sets={sets}
+      weightedOf={weightedOf}
+      only={extra === 'pick' ? null : extra}
+      onClose={() => setExtra(null)}
+      onAdd={(g, values) => {
+        setSets((prev) => {
+          const added = extraSet(prev, g.blockId, g.exerciseId, values)
+          return added ? [...prev, added] : prev
+        })
+        vibrate(40)
+        setExtra(null)
+      }}
+    />
+  )
 
   if (steps.length === 0) {
     return (
@@ -184,7 +289,14 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
             <ul className="coach__lines">
               {lines.map((l) => (
                 <li key={l.exerciseId}>
-                  <b>{l.name}</b>
+                  <span className="coach__linemain">
+                    <b>{l.name}</b>
+                    <button
+                      type="button"
+                      className="link coach__addset"
+                      onClick={() => setExtra({ blockId: MAIN_BLOCK, exerciseId: l.exerciseId })}
+                    >＋ Ajouter une série</button>
+                  </span>
                   <span>
                     {l.reps.join(' · ')}{l.perSide ? ' par côté' : ''}
                     {l.kgs.length > 0 && ` · ${l.kgs[0] === l.kgs[l.kgs.length - 1]
@@ -197,6 +309,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
           )}
           <button className="btn btn--primary btn--big" onClick={() => onFinish(result)}>Terminer</button>
         </div>
+        {sheet}
       </div>
     )
   }
@@ -240,6 +353,13 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
           />
         )}
       </div>
+
+      {sets.length > 0 && (
+        <button type="button" className="link coach__forgot" onClick={() => setExtra('pick')}>
+          ＋ Ajouter une série oubliée
+        </button>
+      )}
+      {sheet}
     </div>
   )
 }

@@ -130,6 +130,9 @@ export function cleanPlan(plan) {
       id,
       title: base.title,
       restBetweenSec: clamp(Math.round(Number(saved?.restBetweenSec ?? base.restBetweenSec) || 0), 0, 900),
+      // Pause avant le bloc suivant. Absente d'un programme d'avant : celle du
+      // coach (2 min après l'échauffement).
+      restAfterSec: clamp(Math.round(Number(saved?.restAfterSec ?? base.restAfterSec) || 0), 0, 900),
       items: items.map(cleanItem),
     }
   })
@@ -195,18 +198,28 @@ export function setBlockRest(plan, blockId, sec) {
   return mapBlock(plan, blockId, (b) => ({ ...b, restBetweenSec: clamp(Math.round(Number(sec) || 0), 0, 900) }))
 }
 
+export function setBlockRestAfter(plan, blockId, sec) {
+  return mapBlock(plan, blockId, (b) => ({ ...b, restAfterSec: clamp(Math.round(Number(sec) || 0), 0, 900) }))
+}
+
 // ---------- La séance guidée (T22) ----------
 
 // La séance à plat : une étape par série, et les pauses entre. Pause entre les
 // séries d'un même exo (`restSec`), pause du bloc entre deux exos
-// (`restBetweenSec`), rien entre deux blocs. Un exo supprimé de la
-// bibliothèque est sauté plutôt que de casser la séance.
+// (`restBetweenSec`), et pause après le bloc (`restAfterSec`) s'il en reste un
+// après. Un exo supprimé de la bibliothèque est sauté plutôt que de casser la
+// séance.
 export function buildSteps(plan, library) {
   const steps = []
-  for (const b of plan?.blocks ?? []) {
-    const items = (b.items ?? [])
-      .map((it) => ({ it, ex: getExercise(library, it.exerciseId) }))
-      .filter((x) => x.ex)
+  const blocks = (plan?.blocks ?? [])
+    .map((b) => ({
+      b,
+      items: (b.items ?? [])
+        .map((it) => ({ it, ex: getExercise(library, it.exerciseId) }))
+        .filter((x) => x.ex),
+    }))
+    .filter((x) => x.items.length)
+  blocks.forEach(({ b, items }, n) => {
     items.forEach(({ it, ex }, k) => {
       for (let set = 0; set < it.sets; set++) {
         steps.push({
@@ -231,7 +244,11 @@ export function buildSteps(plan, library) {
         if (sec > 0 && next) steps.push({ kind: 'rest', blockId: b.id, sec, nextName: next.name })
       }
     })
-  }
+    const after = blocks[n + 1]
+    if (b.restAfterSec > 0 && after) {
+      steps.push({ kind: 'rest', blockId: b.id, sec: b.restAfterSec, nextName: after.items[0].ex.name })
+    }
+  })
   return steps
 }
 
@@ -248,6 +265,34 @@ export function makeSet(step, { reps = null, sec = null, kg = null } = {}) {
     ...(step.mode === 'time' ? { sec: sec ?? step.target } : { reps: reps ?? step.target }),
     ...(step.weighted && kg != null && { kg }),
   }
+}
+
+// Les séries faites, groupées par exercice (et par bloc : les fentes de
+// l'échauffement ne sont pas celles de la séance), dans l'ordre de la séance.
+export function setGroups(sets) {
+  const out = []
+  for (const s of Array.isArray(sets) ? sets : []) {
+    let g = out.find((x) => x.blockId === s.blockId && x.exerciseId === s.exerciseId)
+    if (!g) out.push((g = { blockId: s.blockId, exerciseId: s.exerciseId, name: s.name, perSide: !!s.perSide, sets: [] }))
+    g.sets.push(s)
+  }
+  return out
+}
+
+// Une série oubliée : la copie de la dernière de cet exo (reps ou durée, poids),
+// numérotée à la suite. `values` corrige ce qui a changé.
+export function extraSet(sets, blockId, exerciseId, values = {}) {
+  const same = (Array.isArray(sets) ? sets : []).filter((s) => s.blockId === blockId && s.exerciseId === exerciseId)
+  const last = same[same.length - 1]
+  if (!last) return null
+  const next = { ...last, set: Math.max(...same.map((s) => s.set ?? 0)) + 1, extra: true }
+  if ('reps' in last && values.reps != null) next.reps = Math.max(0, Math.round(values.reps))
+  if ('sec' in last && values.sec != null) next.sec = Math.max(0, Math.round(values.sec))
+  if (values.kg !== undefined) {
+    if (values.kg == null) delete next.kg
+    else next.kg = values.kg
+  }
+  return next
 }
 
 const repsOf = (s) => (s?.reps ?? 0) * (s?.perSide ? 2 : 1)

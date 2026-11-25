@@ -5,7 +5,7 @@ import BeepToggle from './BeepToggle'
 const R = 130
 const CIRC = 2 * Math.PI * R
 
-export default function RestTimer({ seconds, onDone }) {
+export default function RestTimer({ seconds, onDone, children }) {
   const [total, setTotal] = useState(seconds)
   const [left, setLeft] = useState(seconds)
   const doneRef = useRef(false)
@@ -67,6 +67,7 @@ export default function RestTimer({ seconds, onDone }) {
           Passer
         </button>
       </div>
+      {children}
       <BeepToggle />
     </div>
   )

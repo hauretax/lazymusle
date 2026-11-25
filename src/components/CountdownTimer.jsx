@@ -8,7 +8,7 @@ const CIRC = 2 * Math.PI * R
 // Chrono d'un exercice en durée (étirement, cardio, marche). `rounds` = 2 pour
 // un exercice par côté : le chrono repart tout seul pour le deuxième côté.
 // « C'est fait » arrête quand on veut : la marche peut finir avant l'heure.
-export default function CountdownTimer({ seconds, rounds = 1, label, onDone }) {
+export default function CountdownTimer({ seconds, rounds = 1, label, onDone, children }) {
   const [round, setRound] = useState(0)
   const [left, setLeft] = useState(seconds)
   const doneRef = useRef(false)
@@ -72,6 +72,7 @@ export default function CountdownTimer({ seconds, rounds = 1, label, onDone }) {
       <div className="rest__actions">
         <button className="btn btn--primary" onClick={stop}>C’est fait ✓</button>
       </div>
+      {children}
       <BeepToggle />
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import StretchFigure from '../components/StretchFigure'
+import HoldToSee from '../components/HoldToSee'
 import data from '../data/stretches.json'
 import { primeAudio, endOfRestSignal, endOfWorkSignal, tick, shouldTick } from '../lib/feedback'
 
@@ -121,6 +122,8 @@ export default function Stretch({ onDone }) {
         <p className="stretch__target">{step.target}</p>
         <p className="stretch__how">{step.howto}</p>
       </div>
+
+      <HoldToSee id={step.id} name={step.name} label="Maintiens pour voir en photo" />
 
       <div className="stretch__timer">
         <p className="rest__label">{prep ? 'Mets-toi en place' : 'Tiens la position'}</p>

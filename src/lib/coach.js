@@ -241,12 +241,15 @@ export function buildSteps(plan, library) {
         const lastSet = set === it.sets - 1
         const next = lastSet ? items[k + 1]?.ex : ex
         const sec = lastSet ? (items[k + 1] ? b.restBetweenSec : 0) : it.restSec
-        if (sec > 0 && next) steps.push({ kind: 'rest', blockId: b.id, sec, nextName: next.name })
+        if (sec > 0 && next) steps.push({ kind: 'rest', blockId: b.id, sec, nextName: next.name, nextId: next.id })
       }
     })
     const after = blocks[n + 1]
     if (b.restAfterSec > 0 && after) {
-      steps.push({ kind: 'rest', blockId: b.id, sec: b.restAfterSec, nextName: after.items[0].ex.name })
+      steps.push({
+        kind: 'rest', blockId: b.id, sec: b.restAfterSec,
+        nextName: after.items[0].ex.name, nextId: after.items[0].ex.id,
+      })
     }
   })
   return steps

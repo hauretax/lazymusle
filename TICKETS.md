@@ -921,3 +921,31 @@ tics) ; parcours Chrome headless 390 px, zéro erreur console : pause de 2:00 «
 row » après le cardio → bips coupés puis remis → série oubliée ajoutée pendant une pause (la pause
 continue) → fentes à 0 kg « Poids du corps » → série ajoutée depuis le résumé → séance enregistrée
 avec les séries ajoutées → réglage 3 s retenu.
+
+
+## Phase 6 — voir les exos (25/11)
+
+### T28 — Maintenir pour voir l'exo · fait
+
+- [x] Une banque de photos libre : **free-exercise-db** (domaine public, Unlicense), 870 exos
+      avec 2 photos chacun (position de départ, d'arrivée), jouées en boucle comme un GIF
+- [x] Bouton « 👁 Maintiens pour voir l'exo » : tant que le doigt reste dessus, la photo
+      s'affiche en grand ; on relâche, elle disparaît (rien à fermer en pleine série)
+- [x] Séance du coach : sur chaque exo (reps, durée, pendant le chrono) et pendant les pauses
+      (« Maintiens pour voir le suivant »)
+- [x] Étirements après les pompes : en plus du bonhomme bâton (« voir en photo »)
+- [x] Hors ligne : les photos sont dans l'app et mises en cache à l'installation
+- [ ] Pas d'image juste dans la banque : rotation de hanches assis, cardio, marche, cobra,
+      pec au chambranle → pas de bouton. Burpees : montage de 4 photos (accroupi, planche,
+      accroupi, saut). Un exo créé dans l'app n'a pas de photo
+
+**Comment c'est fait** : correspondances dans `src/data/exerciseImages.json` (id de l'exo →
+images), photos dans `public/exercises/<dossier>/<n>.jpg` (720 px, ~40 Ko), lecture par
+`src/lib/exerciseImages.js`, bouton `src/components/HoldToSee.jsx` (capture du pointeur :
+le doigt peut glisser sans couper ; `touch-action: none`, pas de loupe iOS). Les pauses du
+coach savent quel exo suit (`nextId`). Le service worker précache les `.jpg`.
+
+**Vérifié** le 25/11 : `npm run check` (chaque image listée existe, chaque clé est un exo,
+pause → exo suivant) ; Chrome headless 390 px tactile : doigt posé → photo, les images
+alternent, doigt glissé → reste ouvert, relâché → fermé ; souris pareil ; pause après
+l'échauffement → « voir le suivant : Pompe + row » ; zéro erreur console.

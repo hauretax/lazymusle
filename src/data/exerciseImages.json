@@ -1,0 +1,35 @@
+{
+  "_source": "Photos de free-exercise-db (https://github.com/yuhonas/free-exercise-db), domaine public (Unlicense). Copiées dans public/exercises/<dossier>/<n>.jpg (720 px) pour marcher hors ligne. Pour en ajouter : chercher l'exo sur https://yuhonas.github.io/free-exercise-db, copier ses images dans public/exercises/, puis l'ajouter ici.",
+  "_doc": "Clé = id d'un exo du coach (coachProgram.json) ou d'un étirement (stretches.json). Valeur = les images, jouées en boucle comme un GIF (souvent position de départ puis d'arrivée). Un exo absent d'ici n'a pas de bouton. Pas d'image juste : rotation de hanches assis, cardio, marche, cobra, pec au chambranle.",
+  "frameMs": 900,
+  "images": {
+    "fentes-dynamiques": ["Worlds_Greatest_Stretch/0", "Worlds_Greatest_Stretch/1"],
+    "balancement-jambe-avant-arriere": ["Front_Leg_Raises/0", "Front_Leg_Raises/1"],
+    "balancement-jambe-cote": ["Side_Leg_Raises/0", "Side_Leg_Raises/1"],
+    "rotation-hanche": ["Standing_Hip_Circles/0", "Standing_Hip_Circles/1"],
+    "rotation-buste": ["Middle_Back_Stretch/0", "Middle_Back_Stretch/1"],
+    "balancement-bras": ["Dynamic_Chest_Stretch/0", "Dynamic_Chest_Stretch/1"],
+    "rotation-bras-epaules": ["Arm_Circles/0", "Arm_Circles/1"],
+    "rotation-chevilles": ["Ankle_Circles/0", "Ankle_Circles/1"],
+    "rotation-genoux": ["Knee_Circles/0", "Knee_Circles/1"],
+    "flexions": ["Bodyweight_Squat/0", "Bodyweight_Squat/1"],
+    "etirement-chaine-posterieure": ["Standing_Toe_Touches/0", "Standing_Toe_Touches/1"],
+    "etirement-psoas": ["Kneeling_Hip_Flexor/0", "Kneeling_Hip_Flexor/1"],
+    "torsion-buste": ["Middle_Back_Stretch/0", "Middle_Back_Stretch/1"],
+    "etirement-adducteurs": ["Groin_and_Back_Stretch/0", "Groin_and_Back_Stretch/1"],
+    "etirement-fessiers": ["Ankle_On_The_Knee/0", "Ankle_On_The_Knee/1"],
+    "etirement-quadriceps": ["On_Your_Side_Quad_Stretch/0", "On_Your_Side_Quad_Stretch/1"],
+    "pompe-row": ["Alternating_Renegade_Row/0", "Alternating_Renegade_Row/1"],
+    "thrusters": ["Kettlebell_Thruster/0", "Kettlebell_Thruster/1"],
+    "kettlebell-swing": ["One-Arm_Kettlebell_Swings/0", "One-Arm_Kettlebell_Swings/1"],
+    "fentes-marchees": ["Bodyweight_Walking_Lunge/0", "Bodyweight_Walking_Lunge/1"],
+    "burpees": ["Groiners/1", "Groiners/0", "Groiners/1", "Freehand_Jump_Squat/1"],
+    "rameur": ["Rowing_Stationary/0", "Rowing_Stationary/1"],
+
+    "wrists": ["Kneeling_Forearm_Stretch/0", "Kneeling_Forearm_Stretch/1"],
+    "triceps": ["Triceps_Stretch/0", "Triceps_Stretch/1"],
+    "shoulder": ["Shoulder_Stretch/0", "Shoulder_Stretch/1"],
+    "child": ["Childs_Pose/0", "Childs_Pose/1"],
+    "twist": ["Middle_Back_Stretch/0", "Middle_Back_Stretch/1"]
+  }
+}

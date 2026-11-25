@@ -24,6 +24,9 @@ export default defineConfig({
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
         ],
       },
+      // Les photos des exos (T28) sont mises en cache à l'installation : elles
+      // doivent s'afficher à la salle, même sans réseau.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,jpg}'] },
       devOptions: { enabled: true },
     }),
   ],

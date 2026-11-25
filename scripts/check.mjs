@@ -56,6 +56,9 @@ import * as ls from '../src/data/lsitProgram.js'
 import * as run from '../src/data/runProgram.js'
 import * as coach from '../src/lib/coach.js'
 import { shouldTick, setSoundPrefs } from '../src/lib/feedback.js'
+import { framesFor, imageIds, FRAME_MS } from '../src/lib/exerciseImages.js'
+import stretchData from '../src/data/stretches.json' with { type: 'json' }
+import { existsSync } from 'node:fs'
 
 let fails = 0
 
@@ -2055,6 +2058,26 @@ section('Bips : tics avant la fin')
   eq('réglages par défaut : bips + 5 s', [DEFAULT_SETTINGS.beeps, DEFAULT_SETTINGS.beepLeadSec], [true, 5])
   const v8 = hydrate({ version: 8, settings: { autoWeather: false } })
   eq('état d’avant : bips ajoutés, météo gardée', [v8.settings.autoWeather, v8.settings.beeps, v8.settings.beepLeadSec], [false, true, 5])
+}
+
+section('Photos des exos (T28)')
+{
+  const known = new Set([
+    ...coach.defaultExercises().map((e) => e.id),
+    ...stretchData.stretches.map((s) => s.id),
+  ])
+  eq('chaque clé est un exo du coach ou un étirement', imageIds().filter((id) => !known.has(id)), [])
+  const missing = imageIds().flatMap(framesFor).filter((src) => !existsSync(new URL(`../public${src}`, import.meta.url)))
+  eq('chaque image listée existe dans public/', missing, [])
+  eq('au moins deux images par exo (sinon rien ne bouge)', imageIds().filter((id) => framesFor(id).length < 2), [])
+  eq('chemin servi par l’app', framesFor('flexions'), ['/exercises/Bodyweight_Squat/0.jpg', '/exercises/Bodyweight_Squat/1.jpg'])
+  eq('exo sans image (ou créé dans l’app) : rien', [framesFor('marche'), framesFor('gainage'), framesFor(undefined)], [[], [], []])
+  eq('vitesse de défilement', FRAME_MS, 900)
+  const steps = coach.buildSteps(coach.defaultPlan(), coach.defaultExercises())
+  const rest = steps.find((s) => s.kind === 'rest' && s.nextName === 'Thrusters')
+  eq('une pause sait quel exo vient ensuite', rest?.nextId, 'thrusters')
+  const afterWarmup = steps.find((s) => s.kind === 'rest' && s.blockId === 'warmup')
+  eq('pause après l’échauffement aussi', afterWarmup?.nextId, 'pompe-row')
 }
 
 console.log(fails === 0

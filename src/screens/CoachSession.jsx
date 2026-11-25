@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import RestTimer from '../components/RestTimer'
 import CountdownTimer from '../components/CountdownTimer'
+import HoldToSee from '../components/HoldToSee'
 import { primeAudio, vibrate } from '../lib/feedback'
 import {
   buildSteps, makeSet, lastWeights, suggestKg, sessionSummary, exerciseLines,
@@ -153,7 +154,9 @@ function WorkStep({ step, defaultKg, last, onNext }) {
           rounds={step.perSide ? 2 : 1}
           label={step.name}
           onDone={() => onNext({ sec: step.target })}
-        />
+        >
+          <HoldToSee id={step.exerciseId} name={step.name} />
+        </CountdownTimer>
       )
     }
     return (
@@ -164,6 +167,7 @@ function WorkStep({ step, defaultKg, last, onNext }) {
           {step.perSide && <span className="jump__unit">par côté</span>}
         </div>
         {step.how && <p className="rest__hint">{step.how}</p>}
+        <HoldToSee id={step.exerciseId} name={step.name} />
         <div className="rest__actions">
           <button className="btn btn--ghost" onClick={() => setTiming(true)}>▶ Lancer le chrono</button>
           <button className="btn btn--primary" onClick={() => onNext({ sec: step.target })}>C’est fait ✓</button>
@@ -185,6 +189,7 @@ function WorkStep({ step, defaultKg, last, onNext }) {
         {reps !== step.target && <> · prévu {step.target}</>}
       </p>
       {step.how && <p className="rest__hint">{step.how}</p>}
+      <HoldToSee id={step.exerciseId} name={step.name} />
       {step.weighted && (
         <>
           <KgPicker kg={kg} onChange={setKg} />
@@ -342,7 +347,9 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
 
       <div className="session__body">
         {step.kind === 'rest' ? (
-          <RestTimer key={'r' + i} seconds={step.sec} onDone={advance} />
+          <RestTimer key={'r' + i} seconds={step.sec} onDone={advance}>
+            <HoldToSee id={step.nextId} name={step.nextName} label="Maintiens pour voir le suivant" />
+          </RestTimer>
         ) : (
           <WorkStep
             key={i}

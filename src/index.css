@@ -913,3 +913,40 @@ body {
 .coach__lines .coach__linemain { color: var(--text); font-weight: 400; text-align: left; }
 .coach__lines .coach__linemain { flex: none; }
 .coach__lines .coach__addset { white-space: nowrap; }
+
+/* ---------- Maintenir pour voir l'exo (T28) ---------- */
+/* touch-action: none : un doigt qui bouge un peu ne lance pas un défilement,
+   qui couperait l'appui. Pas de loupe ni de menu iOS sur l'appui long. */
+.holdsee {
+  align-self: center;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 11px 18px; font: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.holdsee--on { background: var(--accent-soft); border-color: var(--accent); }
+.holdsee__view {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: rgba(5, 6, 10, 0.94);
+  pointer-events: none;
+  user-select: none; -webkit-user-select: none;
+  animation: holdsee-in 0.12s ease-out;
+}
+@keyframes holdsee-in { from { opacity: 0; } to { opacity: 1; } }
+.holdsee__name { font-size: 22px; font-weight: 800; text-align: center; }
+.holdsee__frames {
+  position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 2;
+  border-radius: 16px; overflow: hidden; background: #fff;
+}
+.holdsee__img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 0.15s ease;
+}
+.holdsee__img--on { opacity: 1; }
+.holdsee__hint { color: var(--muted); font-size: 14px; }

@@ -1,6 +1,6 @@
 {
   "_source": "Photos de free-exercise-db (https://github.com/yuhonas/free-exercise-db), domaine public (Unlicense). Copiées dans public/exercises/<dossier>/<n>.jpg (720 px) pour marcher hors ligne. Pour en ajouter : chercher l'exo sur https://yuhonas.github.io/free-exercise-db, copier ses images dans public/exercises/, puis l'ajouter ici.",
-  "_doc": "Clé = id d'un exo du coach (coachProgram.json) ou d'un étirement (stretches.json). Valeur = les images, jouées en boucle comme un GIF (souvent position de départ puis d'arrivée). Un exo absent d'ici n'a pas de bouton. Pas d'image juste : rotation de hanches assis, cardio, marche, cobra, pec au chambranle.",
+  "_doc": "Clé = id d'un exo du coach (coachProgram.json) ou d'un étirement (stretches.json). Valeur = les images, jouées en boucle comme un GIF (souvent position de départ puis d'arrivée). Un exo absent d'ici n'a pas de bouton. Pas d'image juste : rotation de hanches assis, marche, pec au chambranle. Cobra = Lower_Back_Curl (buste levé, sans pousser sur les mains : le plus proche).",
   "frameMs": 900,
   "images": {
     "fentes-dynamiques": ["Worlds_Greatest_Stretch/0", "Worlds_Greatest_Stretch/1"],
@@ -25,11 +25,13 @@
     "fentes-marchees": ["Bodyweight_Walking_Lunge/0", "Bodyweight_Walking_Lunge/1"],
     "burpees": ["Groiners/1", "Groiners/0", "Groiners/1", "Freehand_Jump_Squat/1"],
     "rameur": ["Rowing_Stationary/0", "Rowing_Stationary/1"],
+    "cardio": ["Bicycling_Stationary/0", "Bicycling_Stationary/1"],
 
     "wrists": ["Kneeling_Forearm_Stretch/0", "Kneeling_Forearm_Stretch/1"],
     "triceps": ["Triceps_Stretch/0", "Triceps_Stretch/1"],
     "shoulder": ["Shoulder_Stretch/0", "Shoulder_Stretch/1"],
     "child": ["Childs_Pose/0", "Childs_Pose/1"],
+    "cobra": ["Lower_Back_Curl/0", "Lower_Back_Curl/1"],
     "twist": ["Middle_Back_Stretch/0", "Middle_Back_Stretch/1"]
   }
 }

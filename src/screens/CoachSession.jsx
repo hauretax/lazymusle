@@ -2,11 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import RestTimer from '../components/RestTimer'
 import CountdownTimer from '../components/CountdownTimer'
 import HoldToSee from '../components/HoldToSee'
+import ExerciseFrames from '../components/ExerciseFrames'
 import { primeAudio, vibrate } from '../lib/feedback'
 import {
   buildSteps, makeSet, lastWeights, suggestKg, sessionSummary, exerciseLines,
   setGroups, extraSet, formatKg, formatSec, formatTarget, COACH_EMOJI, MAIN_BLOCK,
+  groupListSteps, stepWork, finishListLabel,
 } from '../lib/coach'
+import { framesFor } from '../lib/exerciseImages'
+import { loadRun, saveRun, clearRun } from '../lib/coachRun'
 
 // Le poids d'une série (T22-T23). « ? » tant que rien n'est choisi : le
 // premier + part d'un poids de départ raisonnable, le premier − de 0 kg (poids
@@ -201,18 +205,100 @@ function WorkStep({ step, defaultKg, last, onNext }) {
   )
 }
 
+// Échauffement et étirements (T29) : la liste du bloc, on touche un exo pour
+// le voir en photo (et lancer son chrono s'il se fait en durée), un seul
+// bouton finit le bloc.
+function ListStep({ step, onFinish }) {
+  const [open, setOpen] = useState(null) // key de l'exo ouvert
+  const [timing, setTiming] = useState(null) // l'exo dont le chrono tourne
+  const [timed, setTimed] = useState([]) // keys des chronos menés au bout
+
+  if (timing) {
+    return (
+      <CountdownTimer
+        seconds={timing.target}
+        rounds={timing.perSide ? 2 : 1}
+        label={timing.name}
+        onDone={() => {
+          setTimed((t) => [...t, timing.key])
+          setTiming(null)
+        }}
+      />
+    )
+  }
+
+  return (
+    <div className="coachlist">
+      <p className="coachlist__hint">Touche un exercice pour le voir.</p>
+      <ul className="coachlist__items">
+        {step.items.map((it) => {
+          const isOpen = open === it.key
+          const hasPic = framesFor(it.exerciseId).length > 0
+          return (
+            <li key={it.key} className={'coachlist__item' + (isOpen ? ' coachlist__item--open' : '')}>
+              <button
+                type="button"
+                className="coachlist__row"
+                onClick={() => setOpen(isOpen ? null : it.key)}
+                aria-expanded={isOpen}
+              >
+                <span className="coachlist__name">
+                  {timed.includes(it.key) && <span className="coachlist__ok" aria-label="fait">✓ </span>}
+                  {it.name}
+                </span>
+                <span className="coachlist__target">
+                  {it.sets > 1 && `${it.sets} × `}{formatTarget(it.target, it.mode, it.perSide)}
+                </span>
+                <span className="coachlist__chev" aria-hidden="true">{hasPic ? (isOpen ? '▴' : '👁') : (isOpen ? '▴' : '▾')}</span>
+              </button>
+              {isOpen && (
+                <div className="coachlist__detail">
+                  <ExerciseFrames id={it.exerciseId} name={it.name} />
+                  {!hasPic && !it.how && <p className="rest__hint">Pas de photo pour celui-là.</p>}
+                  {it.how && <p className="rest__hint">{it.how}</p>}
+                  {it.mode === 'time' && (
+                    <button className="btn btn--ghost" onClick={() => setTiming(it)}>▶ Lancer le chrono</button>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <button className="btn btn--primary btn--big coachlist__done" onClick={onFinish}>
+        {finishListLabel(step.blockId)}
+      </button>
+    </div>
+  )
+}
+
 export default function CoachSession({ plan, library, sessions, onFinish, onAbandon, onQuit }) {
   // La séance est figée au départ : modifier le programme en route n'a pas de sens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const steps = useMemo(() => buildSteps(plan, library), [])
-  const workTotal = steps.filter((s) => s.kind === 'work').length
+  // Une séance coupée (app fermée) reprend où elle en était (T30), avec ses
+  // étapes d'alors.
+  const [saved] = useState(loadRun)
+  const steps = useMemo(() => saved?.steps ?? groupListSteps(buildSteps(plan, library)), [])
+  const workTotal = steps.reduce((n, s) => n + stepWork(s), 0)
   const blocks = plan.blocks.filter((b) => steps.some((s) => s.blockId === b.id))
-  const [i, setI] = useState(0)
+  const [i, setI] = useState(saved?.i ?? 0)
   const [phase, setPhase] = useState('step') // 'step' | 'quit' | 'done'
-  const [sets, setSets] = useState([])
+  const [sets, setSets] = useState(saved?.sets ?? [])
   const [extra, setExtra] = useState(null) // null | 'pick' | { blockId, exerciseId } : la série oubliée
 
   useEffect(() => { primeAudio() }, [])
+  useEffect(() => {
+    if (phase !== 'done' && steps.length) saveRun(steps, i, sets)
+  }, [steps, i, sets, phase])
+
+  const finish = (fn) => (result) => {
+    clearRun()
+    fn(result)
+  }
+  const quit = () => {
+    clearRun()
+    onQuit()
+  }
 
   const step = steps[i]
   const advance = () => {
@@ -222,6 +308,13 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
 
   const finishSet = (values) => {
     setSets((prev) => [...prev, makeSet(step, values)])
+    vibrate(40)
+    advance()
+  }
+
+  // Tout le bloc-liste d'un coup, comme prévu.
+  const finishList = () => {
+    setSets((prev) => [...prev, ...step.work.map((w) => makeSet(w))])
     vibrate(40)
     advance()
   }
@@ -253,7 +346,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
           <p className="summary__emoji">🤷</p>
           <h2 className="summary__title">Programme vide</h2>
           <p className="summary__testline">Ajoute des exercices au programme pour lancer une séance.</p>
-          <button className="btn btn--primary btn--big" onClick={onQuit}>Retour</button>
+          <button className="btn btn--primary btn--big" onClick={quit}>Retour</button>
         </div>
       </div>
     )
@@ -271,7 +364,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
               : <>Rien de fait pour l’instant : quitter n’enregistrera rien.</>}
           </p>
           <button className="btn btn--primary btn--big" onClick={() => setPhase('step')}>Je continue 💪</button>
-          <button className="link" onClick={() => (sets.length > 0 ? onAbandon(result) : onQuit())}>Arrêter</button>
+          <button className="link" onClick={() => (sets.length > 0 ? finish(onAbandon)(result) : quit())}>Arrêter</button>
         </div>
       </div>
     )
@@ -312,14 +405,14 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
               ))}
             </ul>
           )}
-          <button className="btn btn--primary btn--big" onClick={() => onFinish(result)}>Terminer</button>
+          <button className="btn btn--primary btn--big" onClick={() => finish(onFinish)(result)}>Terminer</button>
         </div>
         {sheet}
       </div>
     )
   }
 
-  const doneWork = steps.slice(0, i).filter((s) => s.kind === 'work').length
+  const doneWork = steps.slice(0, i).reduce((n, s) => n + stepWork(s), 0)
   const previousKg = step.kind === 'work'
     ? [...sets].reverse().find((s) => s.exerciseId === step.exerciseId && s.blockId === step.blockId)?.kg ?? null
     : null
@@ -330,9 +423,13 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
       <header className="session__head">
         <button className="iconbtn" onClick={() => setPhase('quit')} aria-label="Quitter">✕</button>
         <div className="session__title">
-          <strong>{step.kind === 'rest' ? 'Récupération' : step.name}</strong>
+          <strong>{step.kind === 'rest' ? 'Récupération' : step.kind === 'list' ? step.blockTitle : step.name}</strong>
           <span>
-            {step.kind === 'rest' ? `Ensuite : ${step.nextName}` : formatTarget(step.target, step.mode, step.perSide)}
+            {step.kind === 'rest'
+              ? `Ensuite : ${step.nextName}`
+              : step.kind === 'list'
+                ? `${step.items.length} exercices`
+                : formatTarget(step.target, step.mode, step.perSide)}
           </span>
         </div>
         <div className="session__count">{Math.min(doneWork + 1, workTotal)}/{workTotal}</div>
@@ -350,6 +447,8 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
           <RestTimer key={'r' + i} seconds={step.sec} onDone={advance}>
             <HoldToSee id={step.nextId} name={step.nextName} label="Maintiens pour voir le suivant" />
           </RestTimer>
+        ) : step.kind === 'list' ? (
+          <ListStep key={'l' + i} step={step} onFinish={finishList} />
         ) : (
           <WorkStep
             key={i}

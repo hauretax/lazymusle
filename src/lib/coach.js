@@ -387,3 +387,71 @@ export function itemLabel(item, exercise) {
   const kg = exercise.weighted && item.kg != null ? ` · ${formatKg(item.kg)}` : ''
   return `${exercise.name} ${vol}${side}${kg}`
 }
+
+// ---------- Échauffement et étirements en liste (T29) ----------
+
+// Ces blocs-là ne se font pas exo par exo avec un bouton chacun : on voit la
+// liste, on touche un exo pour le voir, et un bouton finit tout le bloc.
+export const LIST_BLOCKS = ['warmup', 'cooldown']
+const isList = (blockId) => LIST_BLOCKS.includes(blockId)
+
+// La séance de `buildSteps`, avec chaque bloc-liste ramassé en une étape
+// `list`. Ses séries (`work`) restent toutes là : finir le bloc les enregistre
+// comme prévues. Une pause à l'intérieur d'un bloc-liste n'a plus de sens et
+// saute ; celle d'après le bloc reste, et une pause qui mène à un bloc-liste
+// annonce le bloc, pas son premier exo.
+export function groupListSteps(steps) {
+  const out = []
+  steps.forEach((s, n) => {
+    if (s.kind === 'work' && isList(s.blockId)) {
+      const prev = out[out.length - 1]
+      let list = prev?.kind === 'list' && prev.blockId === s.blockId ? prev : null
+      if (!list) out.push((list = { kind: 'list', blockId: s.blockId, blockTitle: s.blockTitle, items: [], work: [] }))
+      list.work.push(s)
+      const same = list.items.find((it) => it.key === s.key)
+      if (same) same.sets = Math.max(same.sets, s.set + 1)
+      else list.items.push({ ...s, sets: s.set + 1 })
+      return
+    }
+    if (s.kind === 'rest') {
+      const next = steps[n + 1]
+      if (isList(s.blockId) && next?.blockId === s.blockId) return
+      if (next && isList(next.blockId)) {
+        out.push({ ...s, nextName: next.blockTitle, nextId: null })
+        return
+      }
+    }
+    out.push(s)
+  })
+  return out
+}
+
+// Combien de séries une étape représente (pour la barre et le « 12/37 »).
+export const stepWork = (s) => (s.kind === 'work' ? 1 : s.kind === 'list' ? s.work.length : 0)
+
+// Le texte du bouton qui finit un bloc-liste.
+export function finishListLabel(blockId) {
+  if (blockId === 'warmup') return 'Finir l’échauffement ✓'
+  if (blockId === 'cooldown') return 'Finir les étirements ✓'
+  return 'C’est fait ✓'
+}
+
+// ---------- Reprendre une séance coupée (T30) ----------
+
+// Ce qu'on garde d'une séance en cours pour la retrouver si l'app se ferme
+// (téléphone verrouillé trop longtemps, appli tuée). Au-delà de 12 h, c'est
+// une autre journée : on ne propose plus de la reprendre.
+export const RUN_MAX_AGE_MS = 12 * 3600 * 1000
+
+export function makeRun({ steps, i, sets, now = Date.now() }) {
+  return { v: 1, savedAt: now, steps, i, sets }
+}
+
+// La séance gardée, ou null si elle est absente, abîmée ou trop vieille.
+export function readRun(raw, now = Date.now()) {
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) return null
+  if (!Array.isArray(raw.steps) || !raw.steps.length || !Array.isArray(raw.sets)) return null
+  if (!Number.isInteger(raw.i) || raw.i < 0 || raw.i >= raw.steps.length) return null
+  if (!(now - raw.savedAt < RUN_MAX_AGE_MS)) return null
+  return raw
+}

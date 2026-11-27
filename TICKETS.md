@@ -949,3 +949,31 @@ coach savent quel exo suit (`nextId`). Le service worker précache les `.jpg`.
 pause → exo suivant) ; Chrome headless 390 px tactile : doigt posé → photo, les images
 alternent, doigt glissé → reste ouvert, relâché → fermé ; souris pareil ; pause après
 l'échauffement → « voir le suivant : Pompe + row » ; zéro erreur console.
+
+## Phase 7 — échauffement en liste, reprendre la séance (27/11)
+
+### T29 — Échauffement et étirements en liste · fait
+
+- [x] Plus d'écran par exo ni de bouton « Suivant » pour l'échauffement et les étirements de fin :
+      la liste du bloc, on touche un exo → sa photo (en boucle comme un GIF) et sa consigne
+- [x] Exo en durée (cardio, marche) : « ▶ Lancer le chrono » dans sa ligne, ✓ une fois mené au bout
+- [x] Un bouton « Finir l'échauffement ✓ » / « Finir les étirements ✓ » enregistre tout le bloc
+      comme prévu ; la pause de 2 min après l'échauffement reste
+- [x] Photos ajoutées : cardio (vélo), cobra (Lower_Back_Curl : buste levé, le plus proche)
+- [ ] Toujours sans photo juste : rotation de hanches assis, marche, pec au chambranle
+
+**Comment c'est fait** : `buildSteps` ne change pas ; `groupListSteps` (lib/coach) ramasse les blocs
+`warmup` et `cooldown` en une étape `list`, `ListStep` dans `CoachSession.jsx`, photos par
+`components/ExerciseFrames.jsx`.
+
+### T30 — Se souvenir où j'en étais · fait
+
+- [x] La séance du coach en cours est gardée (étape, séries faites) à chaque pas dans
+      `localStorage` (`reps.coachRun`) ; l'app rouverte retourne direct dans la séance
+- [x] Oubliée en finissant, en arrêtant, ou après 12 h
+- [ ] Les autres séances (pompes, handstand…) ne se reprennent pas encore
+
+**Vérifié** le 27/11 : `npm run check` (listes, séries comptées, pauses, reprise et expiration) ;
+Chrome headless 390 px : liste, photo à l'ouverture d'une ligne, rechargement → même étape,
+« Finir l'échauffement » → pause, 19/37, rechargement → toujours la pause ; arrêter → plus rien
+gardé ; zéro erreur console.

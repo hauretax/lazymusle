@@ -31,6 +31,7 @@ import JumpTest from './screens/JumpTest'
 import JumpSession from './screens/JumpSession'
 import JumpPlan from './screens/JumpPlan'
 import CoachSession from './screens/CoachSession'
+import { loadRun } from './lib/coachRun'
 import CoachPlan from './screens/CoachPlan'
 import ExerciseLibrary from './screens/ExerciseLibrary'
 
@@ -45,7 +46,8 @@ export default function App() {
     recordJumpTest, completeJumpSession, abandonJumpSession, lighterJumpWeek, setJumpReduced, goToJumpWorkout,
     completeCoachSession, abandonCoachSession,
   } = useApp()
-  const [view, setView] = useState('home')
+  // Une séance du coach coupée (app fermée en route) : on y retourne direct (T30).
+  const [view, setView] = useState(() => (loadRun() ? 'coach-session' : 'home'))
   // Quelle activité on est en train de corriger (null = on en note une nouvelle).
   const [editingActivity, setEditingActivity] = useState(null)
   // D'où l'on vient quand on ouvre la bibliothèque : l'accueil ou l'éditeur du programme.

@@ -2080,6 +2080,47 @@ section('Photos des exos (T28)')
   eq('pause après l’échauffement aussi', afterWarmup?.nextId, 'pompe-row')
 }
 
+section('Coach : échauffement et étirements en liste (T29)')
+{
+  const lib = coach.defaultExercises()
+  const raw = coach.buildSteps(coach.defaultPlan(), lib)
+  const steps = coach.groupListSteps(raw)
+  const lists = steps.filter((s) => s.kind === 'list')
+  eq('deux listes : échauffement et étirements', lists.map((l) => l.blockId), ['warmup', 'cooldown'])
+  eq('18 exos à l’échauffement, 7 à la fin', lists.map((l) => l.items.length), [18, 7])
+  eq('la liste ouvre la séance', steps[0].kind, 'list')
+  eq('puis la pause de 2 min', [steps[1].kind, steps[1].sec, steps[1].nextName], ['rest', 120, 'Pompe + row'])
+  eq('la séance reste série par série', steps.filter((s) => s.kind === 'work').length, 12)
+  eq('autant de séries comptées qu’avant', steps.reduce((n, s) => n + coach.stepWork(s), 0), raw.filter((s) => s.kind === 'work').length)
+  const sets = lists[0].work.map((w) => coach.makeSet(w))
+  eq('finir l’échauffement enregistre chaque exo comme prévu', [sets.length, sets[0].reps, sets.at(-1).sec], [18, 10, 300])
+  eq('boutons', [coach.finishListLabel('warmup'), coach.finishListLabel('cooldown')], ['Finir l’échauffement ✓', 'Finir les étirements ✓'])
+  // Un échauffement avec des pauses et deux séries : les pauses sautent, l'exo n'apparaît qu'une fois.
+  const plan = coach.defaultPlan()
+  plan.blocks[0].restBetweenSec = 20
+  plan.blocks[0].items[0].sets = 2
+  plan.blocks[0].items[0].restSec = 15
+  const g = coach.groupListSteps(coach.buildSteps(plan, lib))
+  eq('pauses internes sautées', g.findIndex((s) => s.kind === 'rest'), 1)
+  eq('2 séries : une ligne « 2 × »', [g[0].items.length, g[0].items[0].sets, g[0].work.length], [18, 2, 19])
+  // Une pause qui mène à un bloc-liste annonce le bloc.
+  plan.blocks[1].restAfterSec = 60
+  const g2 = coach.groupListSteps(coach.buildSteps(plan, lib))
+  const toCool = g2.find((s) => s.kind === 'rest' && s.sec === 60)
+  eq('pause avant les étirements : annonce le bloc', [toCool?.nextName, toCool?.nextId], ['Étirements et marche', null])
+}
+
+section('Coach : reprendre une séance coupée (T30)')
+{
+  const steps = coach.groupListSteps(coach.buildSteps(coach.defaultPlan(), coach.defaultExercises()))
+  const now = 1_000_000_000_000
+  const run = coach.makeRun({ steps, i: 3, sets: [{ reps: 10 }], now })
+  const back = coach.readRun(JSON.parse(JSON.stringify(run)), now + 3600_000)
+  eq('relue après 1 h : même étape, mêmes séries', [back?.i, back?.sets.length, back?.steps.length], [3, 1, steps.length])
+  eq('après 12 h : oubliée', coach.readRun(run, now + 12 * 3600_000), null)
+  eq('abîmée : oubliée', [coach.readRun(null), coach.readRun({ v: 1 }), coach.readRun({ ...run, i: 999 }, now)], [null, null, null])
+}
+
 console.log(fails === 0
   ? `\n✅ tout passe\n`
   : `\n❌ ${fails} échec(s)\n`)

@@ -950,3 +950,24 @@ body {
 }
 .holdsee__img--on { opacity: 1; }
 .holdsee__hint { color: var(--muted); font-size: 14px; }
+
+/* Échauffement et étirements en liste (T29) : on touche un exo pour le voir. */
+.coachlist { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.coachlist__hint { color: var(--muted); font-size: 14px; text-align: center; }
+.coachlist__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.coachlist__item {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+}
+.coachlist__item--open { border-color: var(--accent); }
+.coachlist__row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  background: none; border: 0; color: var(--text); font: inherit; text-align: left;
+  padding: 12px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.coachlist__name { flex: 1; font-weight: 700; }
+.coachlist__ok { color: var(--accent); }
+.coachlist__target { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.coachlist__chev { width: 22px; text-align: center; }
+.coachlist__detail { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 12px 14px; }
+.exframes { max-width: 420px; }
+.coachlist__done { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 8px); margin-top: 4px; }

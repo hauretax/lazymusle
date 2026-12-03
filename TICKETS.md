@@ -814,11 +814,13 @@ par série. Pauses : **30 s entre les séries, 2 min 30 entre les exercices**.
 Échauffement, dans l'ordre (les exos d'un seul côté se font **par jambe**) :
 1. Mobilité, 10 reps chacun : fentes dynamiques en ouvrant la hanche dans les deux sens ·
    balancement de jambe avant-arrière · balancement de jambe sur le côté · rotation de hanche vers
-   l'extérieur puis vers l'intérieur · rotation de hanches assis · rotation du buste · balancement
-   des bras · rotation bras-épaules · rotation des chevilles · rotation des genoux · flexions
-2. Étirements courts, 10 s chacun : chaîne postérieure · psoas · torsion du buste · adducteurs ·
-   fessiers · quadriceps
+   l'extérieur puis vers l'intérieur · rotation de hanches assis · balancement des bras ·
+   rotation bras-épaules · rotation des chevilles · flexions
+2. Étirements courts, 10 s chacun : chaîne postérieure · psoas · fessiers · quadriceps
 3. 5 min de cardio, sur ce qu'on a sous la main (vélo la 1re fois)
+
+(Corrigé le 03/12, T31 : la liste suit une vidéo TikTok. Rotation du buste, rotation des genoux,
+torsion du buste et étirement des adducteurs n'y étaient pas ; fessiers non plus, mais gardé.)
 
 Fin de séance : **les mêmes étirements courts que l'échauffement** (bloc 2, sans le cardio), puis
 20 min de marche — chrono qu'on peut lancer, ou simplement « c'est bon, j'ai marché ».
@@ -977,3 +979,21 @@ l'échauffement → « voir le suivant : Pompe + row » ; zéro erreur console.
 Chrome headless 390 px : liste, photo à l'ouverture d'une ligne, rechargement → même étape,
 « Finir l'échauffement » → pause, 19/37, rechargement → toujours la pause ; arrêter → plus rien
 gardé ; zéro erreur console.
+
+## Phase 8 — retours sur l'échauffement (03/12)
+
+### T31 — Échauffement : retirer ce qui n'était pas dans la liste · fait
+
+- [x] Retirés de l'échauffement : rotation du buste, rotation des genoux, torsion du buste,
+      étirement des adducteurs (ajoutés à la transcription, absents de la vidéo suivie)
+- [x] Retirés aussi des étirements de fin (torsion du buste, adducteurs) : ce sont les mêmes
+- [x] Étirement des fessiers : pas dans la vidéo non plus, **gardé** (choix de Hugo)
+- [x] Le programme déjà sur le téléphone est corrigé (état v10) ; un exo remis à la main
+      après reste. Les 4 exos restent dans la bibliothèque pour pouvoir les remettre
+
+**Comment c'est fait** : `coachProgram.json` (14 exos à l'échauffement, 5 à la fin) ; migration
+v9 → v10 dans `migrate.js`, seulement sur les blocs `warmup` et `cooldown`. Une séance en cours
+gardée par T30 garde son ancienne liste jusqu'à la fin (ou 12 h).
+
+**Vérifié** le 03/12 : `npm run check` (liste de départ, état v9 → v10, séance et séances faites
+intactes, exo remis respecté), lint, build.

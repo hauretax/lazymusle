@@ -1885,7 +1885,7 @@ section('Coach : la séance à plat, pauses comprises')
   const lib = coach.defaultExercises()
   const steps = coach.buildSteps(coach.defaultPlan(), lib)
   const work = steps.filter((s) => s.kind === 'work')
-  eq('18 d’échauffement + 12 séries + 7 de fin', work.length, 18 + 12 + 7)
+  eq('14 d’échauffement + 12 séries + 5 de fin', work.length, 14 + 12 + 5)
   const main = steps.filter((s) => s.blockId === 'main')
   eq('pompe + row : série, 30 s, série, 30 s, série, puis 2 min 30',
     main.slice(0, 6).map((s) => (s.kind === 'rest' ? s.sec : s.name)),
@@ -2044,7 +2044,52 @@ section('Coach : fentes marchées avec poids, 0 kg compris')
   eq('0 kg affiché', coach.formatKg(0), '0 kg')
   eq('0 kg retenu pour la fois d’après', coach.lastWeights([{ date: 'x', sets: [set] }], 'fentes-marchees').start, 0)
   eq('et reproposé', coach.suggestKg({ last: { start: 0 } }), 0)
-  eq('0 kg au programme', coach.cleanPlan(coach.updateItem(coach.defaultPlan(), 'main', 'k22', { kg: 0 })).blocks[1].items[3].kg, 0)
+  eq('0 kg au programme', coach.cleanPlan(coach.updateItem(coach.defaultPlan(), 'main', coach.defaultPlan().blocks[1].items[3].key, { kg: 0 })).blocks[1].items[3].kg, 0)
+}
+
+section('Coach : échauffement sans les exos en trop (T31)')
+{
+  const enTrop = ['rotation-buste', 'rotation-genoux', 'torsion-buste', 'etirement-adducteurs']
+  const ids = (plan, id) => plan.blocks.find((b) => b.id === id).items.map((it) => it.exerciseId)
+  const depart = coach.defaultPlan()
+  eq('échauffement de départ : la liste de la vidéo', ids(depart, 'warmup'), [
+    'fentes-dynamiques', 'balancement-jambe-avant-arriere', 'balancement-jambe-cote', 'rotation-hanche',
+    'rotation-hanches-assis', 'balancement-bras', 'rotation-bras-epaules', 'rotation-chevilles', 'flexions',
+    'etirement-chaine-posterieure', 'etirement-psoas', 'etirement-fessiers', 'etirement-quadriceps', 'cardio',
+  ])
+  eq('étirements de fin = ceux de l’échauffement, puis la marche', ids(depart, 'cooldown'),
+    ['etirement-chaine-posterieure', 'etirement-psoas', 'etirement-fessiers', 'etirement-quadriceps', 'marche'])
+  // Un état v9 : l'ancien programme, avec un exo à moi glissé dans l'échauffement.
+  const ancien = {
+    blocks: [
+      { id: 'warmup', restAfterSec: 120, items: [
+        { key: 'k1', exerciseId: 'flexions', sets: 1, target: 10 },
+        { key: 'k2', exerciseId: 'rotation-buste', sets: 1, target: 10 },
+        { key: 'k3', exerciseId: 'rotation-genoux', sets: 1, target: 10 },
+        { key: 'k4', exerciseId: 'torsion-buste', sets: 1, target: 10 },
+        { key: 'k5', exerciseId: 'etirement-adducteurs', sets: 1, target: 10 },
+        { key: 'k6', exerciseId: 'etirement-fessiers', sets: 1, target: 10 },
+        { key: 'k7', exerciseId: 'gainage', sets: 1, target: 30 },
+      ] },
+      { id: 'main', restBetweenSec: 150, items: [{ key: 'k8', exerciseId: 'thrusters', sets: 4, target: 12, kg: 6 }] },
+      { id: 'cooldown', items: [
+        { key: 'k9', exerciseId: 'torsion-buste', sets: 1, target: 10 },
+        { key: 'k10', exerciseId: 'etirement-adducteurs', sets: 1, target: 10 },
+        { key: 'k11', exerciseId: 'marche', sets: 1, target: 1200 },
+      ] },
+    ],
+  }
+  const v9 = hydrate({ version: 9, goals: ['coach'], programs: { coach: { plan: ancien, sessions: [{ date: 'x', sets: [] }] } } })
+  const plan = v9.programs.coach.plan
+  eq('v9 : les 4 retirés de l’échauffement', ids(plan, 'warmup'), ['flexions', 'etirement-fessiers', 'gainage'])
+  eq('v9 : et des étirements de fin', ids(plan, 'cooldown'), ['marche'])
+  eq('la séance ne bouge pas', [plan.blocks[1].items[0].sets, plan.blocks[1].items[0].kg], [4, 6])
+  eq('la pause après l’échauffement reste', plan.blocks[0].restAfterSec, 120)
+  eq('les séances faites restent', v9.programs.coach.sessions.length, 1)
+  eq('les exos restent dans la bibliothèque', enTrop.every((id) => coach.getExercise(v9.exercises, id)), true)
+  const remis = structuredClone(v9)
+  remis.programs.coach.plan.blocks[0].items.push({ key: 'k12', exerciseId: 'rotation-buste', sets: 1, target: 10 })
+  eq('remis à la main après : respecté', ids(hydrate(remis).programs.coach.plan, 'warmup').includes('rotation-buste'), true)
 }
 
 section('Bips : tics avant la fin')
@@ -2087,13 +2132,13 @@ section('Coach : échauffement et étirements en liste (T29)')
   const steps = coach.groupListSteps(raw)
   const lists = steps.filter((s) => s.kind === 'list')
   eq('deux listes : échauffement et étirements', lists.map((l) => l.blockId), ['warmup', 'cooldown'])
-  eq('18 exos à l’échauffement, 7 à la fin', lists.map((l) => l.items.length), [18, 7])
+  eq('14 exos à l’échauffement, 5 à la fin', lists.map((l) => l.items.length), [14, 5])
   eq('la liste ouvre la séance', steps[0].kind, 'list')
   eq('puis la pause de 2 min', [steps[1].kind, steps[1].sec, steps[1].nextName], ['rest', 120, 'Pompe + row'])
   eq('la séance reste série par série', steps.filter((s) => s.kind === 'work').length, 12)
   eq('autant de séries comptées qu’avant', steps.reduce((n, s) => n + coach.stepWork(s), 0), raw.filter((s) => s.kind === 'work').length)
   const sets = lists[0].work.map((w) => coach.makeSet(w))
-  eq('finir l’échauffement enregistre chaque exo comme prévu', [sets.length, sets[0].reps, sets.at(-1).sec], [18, 10, 300])
+  eq('finir l’échauffement enregistre chaque exo comme prévu', [sets.length, sets[0].reps, sets.at(-1).sec], [14, 10, 300])
   eq('boutons', [coach.finishListLabel('warmup'), coach.finishListLabel('cooldown')], ['Finir l’échauffement ✓', 'Finir les étirements ✓'])
   // Un échauffement avec des pauses et deux séries : les pauses sautent, l'exo n'apparaît qu'une fois.
   const plan = coach.defaultPlan()
@@ -2102,7 +2147,7 @@ section('Coach : échauffement et étirements en liste (T29)')
   plan.blocks[0].items[0].restSec = 15
   const g = coach.groupListSteps(coach.buildSteps(plan, lib))
   eq('pauses internes sautées', g.findIndex((s) => s.kind === 'rest'), 1)
-  eq('2 séries : une ligne « 2 × »', [g[0].items.length, g[0].items[0].sets, g[0].work.length], [18, 2, 19])
+  eq('2 séries : une ligne « 2 × »', [g[0].items.length, g[0].items[0].sets, g[0].work.length], [14, 2, 15])
   // Une pause qui mène à un bloc-liste annonce le bloc.
   plan.blocks[1].restAfterSec = 60
   const g2 = coach.groupListSteps(coach.buildSteps(plan, lib))

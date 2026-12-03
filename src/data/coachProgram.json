@@ -41,16 +41,12 @@
           { "exerciseId": "balancement-jambe-cote", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "rotation-hanche", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "rotation-hanches-assis", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "rotation-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "balancement-bras", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "rotation-bras-epaules", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "rotation-chevilles", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "rotation-genoux", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "flexions", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-chaine-posterieure", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-psoas", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "torsion-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "etirement-adducteurs", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-fessiers", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-quadriceps", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "cardio", "sets": 1, "target": 300, "kg": null, "restSec": 0 }
@@ -76,8 +72,6 @@
         "items": [
           { "exerciseId": "etirement-chaine-posterieure", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-psoas", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "torsion-buste", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
-          { "exerciseId": "etirement-adducteurs", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-fessiers", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "etirement-quadriceps", "sets": 1, "target": 10, "kg": null, "restSec": 0 },
           { "exerciseId": "marche", "sets": 1, "target": 1200, "kg": null, "restSec": 0 }

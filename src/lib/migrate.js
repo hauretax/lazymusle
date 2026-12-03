@@ -4,7 +4,12 @@
 import { PUSHUPS_GOAL } from '../data/goals.js'
 import { defaultExercises, defaultPlan, cleanPlan } from './coach.js'
 
-export const STATE_VERSION = 9
+export const STATE_VERSION = 10
+
+// v9 -> v10 (T31) : exos qui n'étaient pas dans la liste de départ (la vidéo
+// suivie par Hugo). Retirés de l'échauffement et des étirements de fin ; ils
+// restent dans la bibliothèque, on peut les remettre à la main.
+const NOT_IN_WARMUP_V10 = ['rotation-buste', 'rotation-genoux', 'torsion-buste', 'etirement-adducteurs']
 
 // Réglages par défaut (TICKETS.md T14). `autoWeather` commande le SEUL endroit
 // d'où l'app sort sur le réseau — il faut pouvoir le fermer.
@@ -145,6 +150,27 @@ export function migrate(saved) {
   // coach change ; un exo créé à la main garde ce qu'on lui a dit.
   if ((s.version ?? 0) < 9 && Array.isArray(s.exercises)) {
     s.exercises = s.exercises.map((e) => (e?.id === 'fentes-marchees' ? { ...e, weighted: true } : e))
+  }
+
+  // v9 -> v10 : l'échauffement et les étirements de fin perdent les exos en trop.
+  // Seulement ces deux blocs : la séance n'est pas touchée.
+  const blocks = s.programs?.coach?.plan?.blocks
+  if ((s.version ?? 0) < 10 && Array.isArray(blocks)) {
+    const plan = s.programs.coach.plan
+    s.programs = {
+      ...s.programs,
+      coach: {
+        ...s.programs.coach,
+        plan: {
+          ...plan,
+          blocks: blocks.map((b) =>
+            (b?.id === 'warmup' || b?.id === 'cooldown') && Array.isArray(b.items)
+              ? { ...b, items: b.items.filter((it) => !NOT_IN_WARMUP_V10.includes(it?.exerciseId)) }
+              : b,
+          ),
+        },
+      },
+    }
   }
 
   return s

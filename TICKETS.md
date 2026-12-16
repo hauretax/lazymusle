@@ -997,3 +997,19 @@ gardée par T30 garde son ancienne liste jusqu'à la fin (ou 12 h).
 
 **Vérifié** le 03/12 : `npm run check` (liste de départ, état v9 → v10, séance et séances faites
 intactes, exo remis respecté), lint, build.
+
+## Phase 9 — reprendre les poids (16/12)
+
+### T32 — Chaque série reprend le poids de la dernière séance · fait
+
+- [x] Série 2 propose le poids de la série 2 la dernière fois (avant : le poids de la série 1
+      du jour), et ainsi de suite ; la série 1 reprend toujours la série 1 de la dernière fois
+- [x] Plus de séries qu'avant : la série en plus reprend la série d'avant du jour
+- [x] Jamais fait avec un poids : le poids du programme, sinon « ? »
+
+**Comment c'est fait** : `lastWeights` renvoie aussi `kgs`, les poids de chaque série dans l'ordre ;
+`suggestKg` prend `set` (la série) et propose d'abord `kgs[set]`. `CoachSession` lui passe
+`step.set`. Le poids se corrige toujours avec le sélecteur avant « Suivant ».
+
+**Vérifié** le 16/12 : `npm run check` (même série, série 1 changée aujourd'hui, séries en plus,
+jamais fait), build.

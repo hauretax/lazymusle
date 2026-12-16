@@ -454,7 +454,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
             key={i}
             step={step}
             last={last}
-            defaultKg={suggestKg({ previousKg, last, planKg: step.kg })}
+            defaultKg={suggestKg({ set: step.set, previousKg, last, planKg: step.kg })}
             onNext={finishSet}
           />
         )}

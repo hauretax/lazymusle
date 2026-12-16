@@ -332,8 +332,9 @@ export function exerciseLines(session) {
 
 const half = (n) => Math.round(n * 2) / 2
 
-// La dernière séance où cet exo a été fait avec un poids noté : poids de la
-// première série, de la dernière, et la moyenne.
+// La dernière séance où cet exo a été fait avec un poids noté : poids de
+// chaque série dans l'ordre (`kgs`), de la première, de la dernière, et la
+// moyenne.
 export function lastWeights(sessions, exerciseId) {
   const list = Array.isArray(sessions) ? sessions : []
   for (let i = list.length - 1; i >= 0; i--) {
@@ -342,6 +343,7 @@ export function lastWeights(sessions, exerciseId) {
       .map((s) => s.kg)
     if (kgs.length) {
       return {
+        kgs,
         start: kgs[0],
         end: kgs[kgs.length - 1],
         avg: half(kgs.reduce((a, b) => a + b, 0) / kgs.length),
@@ -352,10 +354,13 @@ export function lastWeights(sessions, exerciseId) {
   return null
 }
 
-// Le poids proposé pour une série : celui de la série d'avant dans la séance,
-// sinon celui de départ de la dernière fois, sinon celui du programme.
-export function suggestKg({ previousKg = null, last = null, planKg = null } = {}) {
-  return previousKg ?? last?.start ?? planKg ?? null
+// Le poids proposé pour une série : celui de la même série la dernière fois
+// (`set`, 0 pour la première), sinon celui de la série d'avant dans la
+// séance (plus de séries qu'avant), sinon celui de départ de la dernière
+// fois, sinon celui du programme.
+export function suggestKg({ set = null, previousKg = null, last = null, planKg = null } = {}) {
+  const sameSet = set == null ? null : last?.kgs?.[set]
+  return sameSet ?? previousKg ?? last?.start ?? planKg ?? null
 }
 
 // ---------- Affichage ----------

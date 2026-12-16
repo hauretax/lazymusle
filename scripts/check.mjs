@@ -1945,6 +1945,12 @@ section('Coach : retrouver ses poids')
   eq('puis départ de la dernière fois', coach.suggestKg({ last, planKg: 5 }), 8)
   eq('puis le programme', coach.suggestKg({ planKg: 5 }), 5)
   eq('sinon « ? »', coach.suggestKg({}), null)
+  eq('chaque série dans l’ordre', last.kgs, [8, 12, 12])
+  eq('série 2 : celle de la série 2 la dernière fois', coach.suggestKg({ set: 1, previousKg: 8, last, planKg: 5 }), 12)
+  eq('même si on a changé la série 1 aujourd’hui', coach.suggestKg({ set: 1, previousKg: 10, last }), 12)
+  eq('série 1 : départ de la dernière fois', coach.suggestKg({ set: 0, last, planKg: 5 }), 8)
+  eq('plus de séries qu’avant : la série d’avant', coach.suggestKg({ set: 3, previousKg: 14, last }), 14)
+  eq('jamais fait : le programme', coach.suggestKg({ set: 1, planKg: 5 }), 5)
 }
 
 section('Coach : calendrier, depuis quand, récap')

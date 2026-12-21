@@ -91,13 +91,17 @@ export function pushupBagKg(sessions = []) {
   return out
 }
 
-// Le poids de la dernière séance terminée, pour pré-remplir la suivante : le sac
-// reste chargé d'une fois sur l'autre. Une séance abandonnée ne demande pas le
-// poids, elle ne compte donc pas.
+// Le dernier poids de sac noté, pour pré-remplir la suivante : le sac reste
+// chargé d'une fois sur l'autre. Une séance terminée sans rien noter ne le
+// remet pas à 0 (T33), on reprend celle d'avant. Une séance abandonnée ne
+// demande pas le poids, elle ne compte donc pas.
 export function lastBagKg(sessions = []) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const s = sessions[i]
-    if (s && !s.abandoned) return bagKgOf(s)
+  const list = Array.isArray(sessions) ? sessions : []
+  for (let i = list.length - 1; i >= 0; i--) {
+    const s = list[i]
+    if (!s || s.abandoned) continue
+    const kg = bagKgOf(s)
+    if (kg) return kg
   }
   return 0
 }

@@ -582,7 +582,9 @@ section('Sac lesté : la case garde le plus lourd des jours validés (T16)')
 
   eq('pré-rempli avec la dernière séance terminée', lastBagKg(h.slice(0, 3)), 2)
   eq('l’abandon ne compte pas', lastBagKg([{ bagKg: 7 }, { abandoned: true }]), 7)
-  eq('dernière séance sans sac = 0', lastBagKg([{ bagKg: 7 }, {}]), 0)
+  eq('une séance sans sac ne l’efface pas', lastBagKg([{ bagKg: 7 }, {}]), 7)
+  eq('ni plusieurs à la suite', lastBagKg([{ bagKg: 5 }, { bagKg: 7 }, {}, { bagKg: 0 }]), 7)
+  eq('jamais de sac = 0', lastBagKg([{}, {}]), 0)
   eq('sans historique = 0', lastBagKg(undefined), 0)
 }
 
@@ -1941,6 +1943,12 @@ section('Coach : retrouver ses poids')
   eq('la séance la plus récente gagne',
     coach.lastWeights([s1, { sets: [{ exerciseId: 'kettlebell-swing', kg: 16 }] }], 'kettlebell-swing').start, 16)
   eq('jamais fait : rien', coach.lastWeights([s1], 'pompe-row'), null)
+  const noKg = { date: '2026-11-24T10:00:00.000Z', sets: [
+    { blockId: 'main', exerciseId: 'kettlebell-swing', reps: 15 },
+    { blockId: 'main', exerciseId: 'kettlebell-swing', reps: 15 },
+  ] }
+  eq('séance faite sans noter le poids : on reprend celle d’avant',
+    coach.lastWeights([s1, noKg], 'kettlebell-swing').kgs, [8, 12, 12])
   eq('proposé : série d’avant d’abord', coach.suggestKg({ previousKg: 10, last, planKg: 5 }), 10)
   eq('puis départ de la dernière fois', coach.suggestKg({ last, planKg: 5 }), 8)
   eq('puis le programme', coach.suggestKg({ planKg: 5 }), 5)

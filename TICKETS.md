@@ -1013,3 +1013,15 @@ intactes, exo remis respecté), lint, build.
 
 **Vérifié** le 16/12 : `npm run check` (même série, série 1 changée aujourd'hui, séries en plus,
 jamais fait), build.
+
+### T33 — Le sac garde son poids même après une séance sans · fait
+
+- [x] Une séance de pompes validée sans rien noter dans « 🎒 Poids dans le sac » ne remet plus
+      le poids à 0 pour la suivante : on reprend le dernier poids noté
+- [x] Coach : déjà le cas (une séance sans poids est sautée), verrouillé par un test
+
+**Comment c'est fait** : `lastBagKg` saute les séances sans sac au lieu de s'arrêter à la
+dernière terminée. La séance faite sans poids reste telle quelle dans l'historique.
+
+**Vérifié** le 21/12 : `npm run check` (séance sans sac au milieu, plusieurs, jamais de sac ;
+coach : séance sans poids au milieu), lint, build.

@@ -40,7 +40,7 @@ function FixedSet({ target, onDone }) {
 }
 
 // Le sac lesté (T16) : on dit avec quoi on a validé la journée. Pré-rempli avec
-// la dernière séance — le sac reste chargé d'une fois sur l'autre.
+// le dernier poids noté — le sac reste chargé d'une fois sur l'autre (T33).
 function BagWeight({ kg, onChange }) {
   return (
     <div className="bag">

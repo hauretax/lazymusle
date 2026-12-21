@@ -1025,3 +1025,25 @@ dernière terminée. La séance faite sans poids reste telle quelle dans l'histo
 
 **Vérifié** le 21/12 : `npm run check` (séance sans sac au milieu, plusieurs, jamais de sac ;
 coach : séance sans poids au milieu), lint, build.
+
+### T34 — La séance du coach s'enregistre à chaque série · fait
+
+- [x] Avant : la séance n'entrait dans l'historique qu'avec « Terminer » (ou « Arrêter »).
+      Fermer l'app avant (pendant les étirements, sur le bilan) la gardait 12 h pour la
+      reprendre, puis elle était perdue, poids compris
+- [x] Maintenant : dès la 1re série elle est dans l'historique, réécrite à chaque série
+- [x] Comptée abandonnée tant que le cœur de la séance n'est pas fini, faite ensuite
+      (sauter les étirements ne la fait plus « abandonner »)
+- [x] Arrivé au bilan : plus de séance à reprendre (avant, l'app rouverte revenait à la
+      dernière étape et la refaire doublait ses séries)
+- [x] « La dernière fois » ne regarde pas la séance en cours
+
+**Comment c'est fait** : la séance a un `id` (gardé dans `reps.coachRun`) ; `upsertSession`
+(lib/coach) la remplace dans l'historique en gardant sa première date ; `CoachSession` appelle
+`onProgress` (store `saveCoachProgress`) à chaque série ; `lastMainStep` dit quand le cœur est
+fini. « Terminer » / « Arrêter » réécrivent la même entrée.
+
+**Vérifié** le 21/12 : `npm run check` (upsert, date gardée, sans id, fin du cœur, id relu),
+lint, build, et parcours headless : 1 série → dans l'historique avec son poids ; app rouverte
+→ même séance, pas de doublon ; bilan sans « Terminer » → enregistrée, faite ; séance
+suivante → « Dernière fois : 9 kg ».

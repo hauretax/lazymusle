@@ -448,8 +448,38 @@ export function finishListLabel(blockId) {
 // une autre journée : on ne propose plus de la reprendre.
 export const RUN_MAX_AGE_MS = 12 * 3600 * 1000
 
-export function makeRun({ steps, i, sets, now = Date.now() }) {
-  return { v: 1, savedAt: now, steps, i, sets }
+export function makeRun({ id = null, steps, i, sets, now = Date.now() }) {
+  return { v: 1, ...(id && { id }), savedAt: now, steps, i, sets }
+}
+
+// ---------- Enregistrer au fil de la séance (T34) ----------
+
+// L'identifiant d'une séance, pour la réécrire dans l'historique à chaque série.
+export function newRunId(now = Date.now()) {
+  return `coach-${now}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+// La séance s'écrit dans l'historique dès sa première série, puis se réécrit
+// à chaque série, repérée par `id` : fermer l'app sans « Terminer » ne la perd
+// plus. Elle garde la date de sa première écriture. Sans `id` (ancienne
+// séance), elle s'ajoute.
+export function upsertSession(sessions, session) {
+  const list = Array.isArray(sessions) ? sessions : []
+  const at = session?.id ? list.findIndex((s) => s?.id === session.id) : -1
+  if (at < 0) return [...list, session]
+  const next = list.slice()
+  next[at] = { ...session, date: list[at]?.date ?? session.date }
+  return next
+}
+
+// L'index de la dernière étape du cœur de la séance (-1 s'il est vide) : une
+// fois passé, la séance compte comme faite même si on saute les étirements.
+export function lastMainStep(steps) {
+  const list = Array.isArray(steps) ? steps : []
+  for (let k = list.length - 1; k >= 0; k--) {
+    if (list[k]?.blockId === MAIN_BLOCK && list[k].kind !== 'rest') return k
+  }
+  return -1
 }
 
 // La séance gardée, ou null si elle est absente, abîmée ou trop vieille.

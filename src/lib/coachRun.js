@@ -14,9 +14,9 @@ export function loadRun() {
   }
 }
 
-export function saveRun(steps, i, sets) {
+export function saveRun(steps, i, sets, id = null) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(makeRun({ steps, i, sets })))
+    localStorage.setItem(KEY, JSON.stringify(makeRun({ id, steps, i, sets })))
   } catch {
     // Plein ou bloqué : la séance continue, elle ne se reprendra juste pas.
   }

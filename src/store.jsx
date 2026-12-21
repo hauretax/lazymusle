@@ -468,20 +468,27 @@ export function AppProvider({ children }) {
   }, [updateProgram])
 
   // Programme du coach (TICKETS.md Phase 5). Une séance abandonnée garde ce
-  // qui a été fait, comme T8 ; il n'y a pas de curseur à retenir.
-  const completeCoachSession = useCallback((result) => {
+  // qui a été fait, comme T8 ; il n'y a pas de curseur à retenir. Depuis T34
+  // la séance est réécrite à chaque série (même `id`) : `saveCoachProgress`
+  // pendant la séance, puis terminée ou abandonnée.
+  const writeCoachSession = useCallback((session) => {
     updateProgram(COACH_GOAL, (c) => {
       const now = new Date().toISOString()
-      return { ...c, sessions: [...c.sessions, { ...result, date: now }], lastSessionDate: now }
+      return { ...c, sessions: coach.upsertSession(c.sessions, { ...session, date: now }), lastSessionDate: now }
     })
   }, [updateProgram])
 
+  const saveCoachProgress = writeCoachSession
+
+  const completeCoachSession = useCallback((result) => {
+    const done = { ...result }
+    delete done.abandoned
+    writeCoachSession(done)
+  }, [writeCoachSession])
+
   const abandonCoachSession = useCallback((result) => {
-    updateProgram(COACH_GOAL, (c) => {
-      const now = new Date().toISOString()
-      return { ...c, sessions: [...c.sessions, { ...result, abandoned: true, date: now }], lastSessionDate: now }
-    })
-  }, [updateProgram])
+    writeCoachSession({ ...result, abandoned: true })
+  }, [writeCoachSession])
 
   const updateCoachPlan = useCallback((fn) => {
     updateProgram(COACH_GOAL, (c) => ({ ...c, plan: fn(c.plan) }))
@@ -604,7 +611,7 @@ export function AppProvider({ children }) {
       goToPushupDay, goToRunWorkout, resetAll, replaceAll,
       addActivity, updateActivity, removeActivity,
       addPhoto, removePhoto, setSetting,
-      completeCoachSession, abandonCoachSession, updateCoachPlan, saveExercise, removeExercise,
+      completeCoachSession, abandonCoachSession, saveCoachProgress, updateCoachPlan, saveExercise, removeExercise,
     }),
     [state, recordInitialTest, setGoals, completeSession, abandonSession,
       recordHandstandTest, recordHandstandAxes, completeHandstandSession,
@@ -615,7 +622,7 @@ export function AppProvider({ children }) {
       goToPushupDay, goToRunWorkout, resetAll, replaceAll,
       addActivity, updateActivity, removeActivity,
       addPhoto, removePhoto, setSetting,
-      completeCoachSession, abandonCoachSession, updateCoachPlan, saveExercise, removeExercise],
+      completeCoachSession, abandonCoachSession, saveCoachProgress, updateCoachPlan, saveExercise, removeExercise],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

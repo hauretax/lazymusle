@@ -7,7 +7,7 @@ import { primeAudio, vibrate } from '../lib/feedback'
 import {
   buildSteps, makeSet, lastWeights, suggestKg, sessionSummary, exerciseLines,
   setGroups, extraSet, formatKg, formatSec, formatTarget, COACH_EMOJI, MAIN_BLOCK,
-  groupListSteps, stepWork, finishListLabel,
+  groupListSteps, stepWork, finishListLabel, newRunId, lastMainStep,
 } from '../lib/coach'
 import { framesFor } from '../lib/exerciseImages'
 import { loadRun, saveRun, clearRun } from '../lib/coachRun'
@@ -272,7 +272,7 @@ function ListStep({ step, onFinish }) {
   )
 }
 
-export default function CoachSession({ plan, library, sessions, onFinish, onAbandon, onQuit }) {
+export default function CoachSession({ plan, library, sessions, onFinish, onAbandon, onQuit, onProgress }) {
   // La séance est figée au départ : modifier le programme en route n'a pas de sens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // Une séance coupée (app fermée) reprend où elle en était (T30), avec ses
@@ -285,11 +285,29 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
   const [phase, setPhase] = useState('step') // 'step' | 'quit' | 'done'
   const [sets, setSets] = useState(saved?.sets ?? [])
   const [extra, setExtra] = useState(null) // null | 'pick' | { blockId, exerciseId } : la série oubliée
+  // T34 : la séance a un id, celui qui la réécrit dans l'historique à chaque série.
+  const [runId] = useState(() => saved?.id ?? newRunId())
+  const mainDone = phase === 'done' || i > lastMainStep(steps)
+  // L'historique sans la séance en cours : « la dernière fois », c'est avant.
+  const history = useMemo(
+    () => (Array.isArray(sessions) ? sessions : []).filter((s) => s?.id !== runId),
+    [sessions, runId],
+  )
 
   useEffect(() => { primeAudio() }, [])
   useEffect(() => {
-    if (phase !== 'done' && steps.length) saveRun(steps, i, sets)
-  }, [steps, i, sets, phase])
+    // Arrivée au bilan : déjà dans l'historique, plus rien à reprendre.
+    if (phase === 'done') clearRun()
+    else if (steps.length) saveRun(steps, i, sets, runId)
+  }, [steps, i, sets, phase, runId])
+  // Chaque série part tout de suite dans l'historique (T34) : comptée comme
+  // abandonnée tant que le cœur de la séance n'est pas fini, faite ensuite.
+  useEffect(() => {
+    if (sets.length && onProgress) {
+      onProgress({ id: runId, planned: workTotal, sets, ...(!mainDone && { abandoned: true }) })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sets, mainDone])
 
   const finish = (fn) => (result) => {
     clearRun()
@@ -319,7 +337,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
     advance()
   }
 
-  const result = { planned: workTotal, sets }
+  const result = { id: runId, planned: workTotal, sets }
 
   const weightedOf = (exerciseId) => steps.some((s) => s.exerciseId === exerciseId && s.weighted)
   const sheet = extra && (
@@ -416,7 +434,7 @@ export default function CoachSession({ plan, library, sessions, onFinish, onAban
   const previousKg = step.kind === 'work'
     ? [...sets].reverse().find((s) => s.exerciseId === step.exerciseId && s.blockId === step.blockId)?.kg ?? null
     : null
-  const last = step.kind === 'work' && step.weighted ? lastWeights(sessions, step.exerciseId) : null
+  const last = step.kind === 'work' && step.weighted ? lastWeights(history, step.exerciseId) : null
 
   return (
     <div className="screen session">

@@ -2180,6 +2180,31 @@ section('Coach : reprendre une séance coupée (T30)')
   eq('abîmée : oubliée', [coach.readRun(null), coach.readRun({ v: 1 }), coach.readRun({ ...run, i: 999 }, now)], [null, null, null])
 }
 
+section('Coach : enregistrer à chaque série (T34)')
+{
+  const old = { date: '2026-12-01T10:00:00.000Z', sets: [{ exerciseId: 'kettlebell-swing', kg: 12 }] }
+  const first = { id: 'r1', date: '2026-12-20T18:00:00.000Z', abandoned: true, sets: [{ exerciseId: 'kettlebell-swing', kg: 12 }] }
+  const h1 = coach.upsertSession([old], first)
+  eq('1re série : la séance entre dans l’historique', h1.length, 2)
+  const later = { id: 'r1', date: '2026-12-20T18:40:00.000Z', sets: [{ exerciseId: 'kettlebell-swing', kg: 12 }, { exerciseId: 'kettlebell-swing', kg: 14 }] }
+  const h2 = coach.upsertSession(h1, later)
+  eq('séries suivantes : la même séance réécrite', [h2.length, h2[1].sets.length], [2, 2])
+  eq('garde la date du début', h2[1].date, first.date)
+  eq('cœur fini : plus abandonnée', h2[1].abandoned, undefined)
+  eq('ancienne séance sans id : ajoutée', coach.upsertSession(h2, { sets: [] }).length, 3)
+  eq('les poids sont là pour la fois d’après', coach.lastWeights(h2, 'kettlebell-swing').kgs, [12, 14])
+
+  const steps = coach.groupListSteps(coach.buildSteps(coach.defaultPlan(), coach.defaultExercises()))
+  const k = coach.lastMainStep(steps)
+  eq('dernière étape du cœur : une étape du cœur', steps[k]?.blockId, coach.MAIN_BLOCK)
+  eq('après elle, plus rien du cœur', steps.slice(k + 1).some((x) => x.blockId === coach.MAIN_BLOCK && x.kind !== 'rest'), false)
+  eq('programme vide : -1', coach.lastMainStep([]), -1)
+
+  const now = 1_000_000_000_000
+  const run = coach.makeRun({ id: 'r1', steps, i: 2, sets: [], now })
+  eq('la séance coupée garde son id', coach.readRun(JSON.parse(JSON.stringify(run)), now + 60_000)?.id, 'r1')
+}
+
 console.log(fails === 0
   ? `\n✅ tout passe\n`
   : `\n❌ ${fails} échec(s)\n`)

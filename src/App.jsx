@@ -44,7 +44,7 @@ export default function App() {
     goToPushupDay, goToRunWorkout,
     recordPressAxes, completePressSession, advancePressAxis,
     recordJumpTest, completeJumpSession, abandonJumpSession, lighterJumpWeek, setJumpReduced, goToJumpWorkout,
-    completeCoachSession, abandonCoachSession,
+    completeCoachSession, abandonCoachSession, saveCoachProgress,
   } = useApp()
   // Une séance du coach coupée (app fermée en route) : on y retourne direct (T30).
   const [view, setView] = useState(() => (loadRun() ? 'coach-session' : 'home'))
@@ -365,6 +365,7 @@ export default function App() {
           abandonCoachSession(result)
           setView('home')
         }}
+        onProgress={saveCoachProgress}
       />
     )
   }
